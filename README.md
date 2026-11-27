@@ -213,3 +213,63 @@ docker compose --profile files stop
 | Email đã tồn tại hoặc liên kết đã dùng/hết hạn | Dùng email khác để thử luồng đăng ký mới; hiện chưa có chức năng gửi lại liên kết xác thực. |
 
 Nếu đổi cổng frontend, có thể chạy `npm run dev -- --port 3001` rồi cập nhật `FRONTEND_URL` tương ứng. Nếu đổi cổng backend, cập nhật cả `BACKEND_URL` của frontend. Cấu hình Docker Compose này phục vụ phát triển trên máy cá nhân; xem các giới hạn trước khi triển khai thật trong [tài liệu backend](Backend/README.md#phạm-vi-và-giới-hạn-hiện-tại).
+
+## 9. Quy trình commit, push và Pull Request
+
+**Bắt buộc: khi có code mới, commit trên nhánh cá nhân cố định của mình, ví dụ `NGUYEN_DINH_NHAT_QUAN_FE`. Các lần làm việc tiếp theo tiếp tục dùng nhánh đó, không tạo nhánh mới cho từng tính năng. Không commit hoặc push trực tiếp lên `main`, kể cả khi chỉ sửa tài liệu hay một lỗi nhỏ. Nhánh `main` chỉ được cập nhật qua Pull Request do một thành viên khác review và merge; người tạo Pull Request không tự merge thay đổi của mình.**
+
+### Bước 1: Chuyển sang nhánh cá nhân cố định
+
+Ví dụ nhánh làm frontend là `NGUYEN_DINH_NHAT_QUAN_FE`. Nếu nhánh đã có trên máy, chỉ cần chuyển sang nhánh đó trước khi sửa code:
+
+```sh
+git switch NGUYEN_DINH_NHAT_QUAN_FE
+```
+
+Chỉ tạo nhánh một lần nếu chưa tồn tại. Khi thư mục làm việc sạch, cập nhật `main` rồi tạo nhánh:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git switch -c NGUYEN_DINH_NHAT_QUAN_FE
+```
+
+Nếu nhánh đã có trên GitHub nhưng chưa có trên máy, dùng `git fetch origin`, rồi `git switch --track origin/NGUYEN_DINH_NHAT_QUAN_FE` để lấy nhánh đó thay vì tạo nhánh mới.
+
+Thay tên nhánh trong các ví dụ bằng nhánh cá nhân được phân công cho bạn. Nếu đã sửa file trên `main` nhưng chưa commit và chưa có nhánh cá nhân, dùng `git switch -c NGUYEN_DINH_NHAT_QUAN_FE` để mang các thay đổi hiện tại sang nhánh mới.
+
+### Bước 2: Commit code mới trên cùng nhánh
+
+Rà soát thay đổi và chạy các kiểm thử/build liên quan theo hướng dẫn ở trên. Chỉ thêm các file thuộc công việc của bạn vào commit, giữ `.env`, mật khẩu và file build ngoài Git.
+
+```sh
+git status
+git diff
+git add duong-dan/file-da-sua
+git commit -m "feat: mo ta thay doi"
+```
+
+Thay đường dẫn file và nội dung commit bằng giá trị thực tế. Mỗi lần có code mới chỉ cần tiếp tục commit trên nhánh cá nhân đang dùng.
+
+Khi cần đưa code lên GitHub hoặc cập nhật Pull Request, chỉ push nhánh cá nhân:
+
+```sh
+git push -u origin NGUYEN_DINH_NHAT_QUAN_FE
+```
+
+### Bước 3: Tạo Pull Request và nhờ người khác merge
+
+1. Khi code sẵn sàng và đã push, mở repo trên GitHub, tạo Pull Request với **base: `main`** và **compare: `NGUYEN_DINH_NHAT_QUAN_FE`** (hoặc nhánh cá nhân của bạn).
+2. Mô tả những gì đã thay đổi, cách kiểm tra và kết quả kiểm thử/build.
+3. Nhờ một thành viên khác review và merge Pull Request; không tự merge Pull Request của mình.
+4. Nếu có góp ý, sửa code trên cùng nhánh cá nhân, commit và push lại để cập nhật Pull Request.
+5. Sau khi người review chấp thuận và các kiểm tra đạt, người đó thực hiện merge vào `main`.
+
+Sau khi Pull Request được merge, vẫn giữ nhánh cá nhân để dùng cho các lần làm việc tiếp theo. Khi thư mục làm việc sạch và đang ở nhánh cá nhân, cập nhật code mới từ `main` trước khi bắt đầu công việc tiếp theo:
+
+```sh
+git fetch origin
+git merge origin/main
+```
+
+Không dùng `git push origin main` hoặc force push lên `main` để đưa thay đổi vào dự án. Quy trình này áp dụng cho tất cả thành viên và mọi thay đổi mới.
