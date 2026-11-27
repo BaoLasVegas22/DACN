@@ -194,7 +194,7 @@ Thành công trả `200`:
 
 - Email được trim và so sánh không phân biệt chữ hoa/thường; mật khẩu được giữ nguyên và kiểm tra qua `PasswordEncoder` hiện có.
 - Chỉ tài khoản đã xác thực email được đăng nhập. Đúng mật khẩu nhưng chưa xác thực trả `403 EMAIL_NOT_VERIFIED`. Sai mật khẩu, email không tồn tại hoặc chọn sai vai trò đều trả `401 INVALID_CREDENTIALS` với cùng thông báo chung.
-- Vai trò phải khớp quyền đọc từ database. Giao diện vẫn có lựa chọn `admin` theo mockup, nhưng database hiện chỉ có `candidate`/`employer`; lựa chọn admin không cấp quyền và không có tài khoản admin demo.
+- Vai trò phải khớp quyền đọc từ database. Giao diện đăng nhập chỉ có `candidate`/`employer`, tương ứng với các vai trò hiện có trong database; không có lựa chọn đăng nhập quản trị viên hoặc tài khoản admin demo.
 - Đăng nhập đổi mã phiên để chống session fixation, xóa CSRF cũ và lưu SecurityContext trong phiên Redis. Cookie `JOBCONNECT_SESSION` có `HttpOnly` và `SameSite=Lax`; thời gian chờ phiên là 30 phút không hoạt động.
 - Không trả JWT, mật khẩu hoặc password hash; thông tin xác thực được xóa khỏi đối tượng Authentication trước khi lưu phiên.
 

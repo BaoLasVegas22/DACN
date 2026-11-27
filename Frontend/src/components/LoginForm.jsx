@@ -13,7 +13,6 @@ const initialFields = { email: '', password: '' };
 const accountTypes = [
   { value: 'candidate', label: 'Ứng viên', icon: 'user' },
   { value: 'employer', label: 'Nhà tuyển dụng', icon: 'building' },
-  { value: 'admin', label: 'Quản trị viên', icon: 'shield' },
 ];
 
 export function LoginForm({ accountType, onAccountTypeChange, onLogin, sessionError, onRetrySession }) {

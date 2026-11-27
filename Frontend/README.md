@@ -73,11 +73,11 @@ Các file ứng dụng là JavaScript/JSX; không cần TypeScript hay Vite.
 - Hiện/ẩn từng mật khẩu, hỗ trợ bàn phím, mô tả lỗi cho trình đọc màn hình và focus vào trường lỗi đầu tiên.
 - TanStack Query quản lý trạng thái gửi qua mutation. Không tự retry yêu cầu tạo tài khoản; nút gửi có khóa chống gửi trùng.
 - Mutation bỏ qua dữ liệu trả về của dịch vụ, được reset sau khi hoàn tất và có `gcTime: 0` để không giữ payload chứa mật khẩu sau khi xử lý. Không cấu hình lưu cache xuống bộ nhớ trình duyệt.
-- Đăng nhập có ba vai trò theo mockup: ứng viên, nhà tuyển dụng, quản trị viên. Đăng ký chỉ có ứng viên và nhà tuyển dụng. Chọn vai trò trên giao diện không cấp quyền truy cập hệ thống.
+- Đăng nhập và đăng ký chỉ có hai vai trò: ứng viên và nhà tuyển dụng. Frontend không hiển thị hoặc gửi vai trò quản trị viên. Chọn vai trò trên giao diện không cấp quyền truy cập hệ thống.
 - Trang đăng ký có nút “Tiếp tục với Google” và biểu tượng Google lưu cục bộ. Hiện chỉ triển khai giao diện: nút hiển thị thông báo tính năng sắp có, không kiểm tra các ô email/mật khẩu, không tải SDK Google và không gửi dữ liệu. Đăng nhập Google thực tế sẽ được tích hợp khi có cấu hình và dịch vụ xác thực.
 - Đăng ký đã kết nối Spring Boot qua proxy `/api/auth/*`: lấy CSRF trong phiên Redis, gửi dữ liệu và hiển thị lỗi theo trường. Sau thành công, cần mở email trong Mailpit và xác thực trước khi đăng nhập.
 - Đăng nhập đã kết nối API, chỉ chấp nhận tài khoản đã xác thực email và đúng vai trò. Sau thành công tự chuyển về trang chủ bằng `router.replace('/')`; đăng nhập thất bại giữ nguyên biểu mẫu và hiển thị lỗi. `GET /api/auth/me` khôi phục thông tin khi tải lại trang. Đăng xuất hủy phiên ở backend trước khi xóa thông tin hiển thị.
-- Giao diện đăng nhập không có tùy chọn dùng tài khoản demo. Google vẫn chỉ có giao diện như phạm vi đã chọn. Lựa chọn quản trị viên không cấp quyền; database hiện chưa hỗ trợ tạo tài khoản admin.
+- Giao diện đăng nhập không có tùy chọn dùng tài khoản demo hoặc quản trị viên. Google vẫn chỉ có giao diện như phạm vi đã chọn; database hiện chưa hỗ trợ tạo tài khoản admin.
 
 ## Kết nối backend
 
@@ -91,7 +91,7 @@ Payload gồm `fullName`, `email`, `password`, `accountType` (`candidate` hoặc
 
 Hợp đồng đăng ký đã được triển khai tại `POST /api/auth/register`; xác thực email tại `POST /api/auth/verify-email`. Xem cấu trúc dữ liệu, lỗi và cách chạy MySQL/Redis/Mailpit trong `../Backend/README.md`. Backend kiểm tra dữ liệu và quyền đăng ký vai trò độc lập với frontend.
 
-`LoginSession` truyền `onLogin(payload)` vào `LoginForm`, gọi `POST /api/auth/login` qua `loginAccount` và cập nhật dữ liệu tài khoản công khai trong TanStack Query. Payload gồm `email`, `password`, `accountType` (`candidate`, `employer` hoặc `admin`). Lỗi sai thông tin, chưa xác thực email và lỗi mạng được hiển thị từ API. Không tự retry đăng nhập; biểu mẫu khóa khi đang gửi và mutation được reset sau khi hoàn tất.
+`LoginSession` truyền `onLogin(payload)` vào `LoginForm`, gọi `POST /api/auth/login` qua `loginAccount` và cập nhật dữ liệu tài khoản công khai trong TanStack Query. Payload gồm `email`, `password`, `accountType` (`candidate` hoặc `employer`). Lỗi sai thông tin, chưa xác thực email và lỗi mạng được hiển thị từ API. Không tự retry đăng nhập; biểu mẫu khóa khi đang gửi và mutation được reset sau khi hoàn tất.
 
 `getCurrentAccount` gọi `GET /api/auth/me`; chưa có phiên/hết phiên trả `null`, lỗi dịch vụ vẫn được báo riêng. `logoutAccount` lấy CSRF mới rồi gọi `POST /api/auth/logout`. Cookie HttpOnly được trình duyệt giữ; không lưu mật khẩu, cookie phiên hoặc token trong localStorage/sessionStorage. Chỉ thông tin công khai được giữ trong query `['auth', 'me']`.
 

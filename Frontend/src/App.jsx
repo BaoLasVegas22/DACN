@@ -12,7 +12,6 @@ export default function App({ mode = 'register' }) {
     const isLogin = mode === 'login';
     const formId = isLogin ? 'dang-nhap' : 'dang-ky';
     const [accountType, setAccountType] = useState('candidate');
-    const selectedAccountType = !isLogin && accountType === 'admin' ? 'candidate' : accountType;
     function chooseEmployer() {
         setAccountType('employer');
         document.getElementById(formId)?.scrollIntoView({ block: 'start' });
@@ -41,8 +40,8 @@ export default function App({ mode = 'register' }) {
             <div className="career-promise"><Icon name="shield" size={21}/><span>Hồ sơ của bạn. Cơ hội của bạn.</span></div>
           </section>
           {isLogin
-            ? <LoginSession accountType={selectedAccountType} onAccountTypeChange={setAccountType} />
-            : <RegisterForm accountType={selectedAccountType} onAccountTypeChange={setAccountType} onRegister={registerAccount} loginHref="/dang-nhap" />}
+            ? <LoginSession accountType={accountType} onAccountTypeChange={setAccountType} />
+            : <RegisterForm accountType={accountType} onAccountTypeChange={setAccountType} onRegister={registerAccount} loginHref="/dang-nhap" />}
         </div>
         <p className="page-caption">Một tài khoản, nhiều cơ hội. Cùng JobConnect tìm bước tiến tiếp theo của bạn.</p>
       </main>

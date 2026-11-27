@@ -9,7 +9,7 @@ import { LoginForm } from './LoginForm';
 import { Icon } from './Icon';
 
 const sessionKey = ['auth', 'me'];
-const roleLabels = { candidate: 'Ứng viên', employer: 'Nhà tuyển dụng', admin: 'Quản trị viên' };
+const roleLabels = { candidate: 'Ứng viên', employer: 'Nhà tuyển dụng' };
 
 export function LoginSession({ accountType, onAccountTypeChange }) {
   const router = useRouter();
