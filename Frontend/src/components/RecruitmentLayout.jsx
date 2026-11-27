@@ -7,7 +7,7 @@ export function RecruitmentHeader({ session, active = 'home' }) {
     <div className="container home-header-inner">
       <Brand />
       <nav className="home-nav" aria-label="Điều hướng chính">
-        <Link href="/" aria-current={active === 'home' ? 'page' : undefined}>Trang chủ</Link>
+        {active !== 'home' && <Link href="/">Trang chủ</Link>}
         <Link href="/tim-viec-lam" aria-current={active === 'jobs' ? 'page' : undefined}>Tìm việc làm</Link>
         <Link href="/#doanh-nghiep">Doanh nghiệp</Link>
       </nav>
