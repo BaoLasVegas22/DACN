@@ -8,6 +8,7 @@ import jakarta.servlet.http.Cookie;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.Pattern;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,10 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -66,6 +71,7 @@ class RegistrationApiTest {
     @Autowired UserDetailsService userDetails;
     @Autowired JdbcTemplate jdbc;
     @Autowired StringRedisTemplate redisTemplate;
+    @Autowired SessionRepository<?> sessions;
     @MockitoSpyBean JavaMailSender mailSender;
 
     private static final String PASSWORD = "registration-test-password";
@@ -244,5 +250,150 @@ class RegistrationApiTest {
                 .contentType("application/json").content(mapper.writeValueAsString(payload(email(), "candidate"))))
                 .andExpect(status().isCreated());
         mvc.perform(get("/api/private").cookie(session.cookie())).andExpect(status().isUnauthorized());
+    }
+
+    private String activeAccount(String role) throws Exception {
+        String email = email();
+        assertThat(register(payload(email, role)).getResponse().getStatus()).isEqualTo(201);
+        assertThat(verifyToken(mailedToken(email)).getResponse().getStatus()).isEqualTo(200);
+        return email;
+    }
+
+    private MvcResult login(CsrfSession session, String email, String password, String role) throws Exception {
+        return mvc.perform(post("/api/auth/login").cookie(session.cookie()).header(session.headerName(), session.token())
+                .contentType("application/json").content(mapper.writeValueAsString(
+                        Map.of("email", email, "password", password, "accountType", role)))).andReturn();
+    }
+
+    private Cookie sessionCookie(MvcResult result) {
+        String header = result.getResponse().getHeaders("Set-Cookie").stream()
+                .filter(value -> value.startsWith("JOBCONNECT_SESSION=")).findFirst().orElseThrow();
+        return new Cookie("JOBCONNECT_SESSION", header.substring(header.indexOf('=') + 1, header.indexOf(';')));
+    }
+
+    @Test void loginPersistsRedisSessionRotatesCookieAndNeverStoresCredentials() throws Exception {
+        String email = activeAccount("candidate");
+        var anonymous = csrf();
+        var result = login(anonymous, " " + email.toUpperCase(Locale.ROOT) + " ", PASSWORD, "candidate");
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        var body = mapper.readTree(result.getResponse().getContentAsString());
+        assertThat(body.get("user").get("email").asText()).isEqualTo(email);
+        assertThat(body.get("user").get("accountType").asText()).isEqualTo("candidate");
+        assertThat(result.getResponse().getContentAsString()).doesNotContain(PASSWORD, "passwordHash", "token");
+        var authenticated = sessionCookie(result);
+        assertThat(authenticated.getValue()).isNotEqualTo(anonymous.cookie().getValue());
+        assertThat(result.getResponse().getHeader("Set-Cookie")).contains("HttpOnly", "SameSite=Lax");
+        String sessionId = new String(Base64.getDecoder().decode(authenticated.getValue()), StandardCharsets.UTF_8);
+        var storedSession = sessions.findById(sessionId);
+        assertThat(storedSession).isNotNull();
+        var context = (SecurityContext) storedSession.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        assertThat(context.getAuthentication().getCredentials()).isNull();
+        assertThat(((UserDetails) context.getAuthentication().getPrincipal()).getPassword()).isNull();
+        mvc.perform(get("/api/auth/me").cookie(authenticated)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email)).andExpect(jsonPath("$.fullName").value("Nguyễn Văn A"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(get("/api/auth/me").cookie(anonymous.cookie())).andExpect(status().isUnauthorized());
+    }
+
+    @Test void supportsEmployerLoginWithoutGrantingAdminRole() throws Exception {
+        String email = activeAccount("employer");
+        var result = login(csrf(), email, PASSWORD, "employer");
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        mvc.perform(get("/api/auth/me").cookie(sessionCookie(result))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountType").value("employer"));
+    }
+
+    @Test void wrongPasswordAndUnknownEmailHaveSameSafeErrorAndNoAuthenticatedSession() throws Exception {
+        String email = activeAccount("candidate");
+        var session = csrf();
+        var wrong = login(session, email, "incorrect-password", "candidate");
+        var unknown = login(csrf(), email(), "incorrect-password", "candidate");
+        assertThat(wrong.getResponse().getStatus()).isEqualTo(401);
+        assertThat(unknown.getResponse().getStatus()).isEqualTo(401);
+        assertThat(wrong.getResponse().getContentAsString()).isEqualTo(unknown.getResponse().getContentAsString())
+                .contains("INVALID_CREDENTIALS").doesNotContain("incorrect-password", email);
+        mvc.perform(get("/api/auth/me").cookie(session.cookie())).andExpect(status().isUnauthorized());
+    }
+
+    @Test void unverifiedAccountCannotLogInAndStatusIsNotRevealedForWrongPassword() throws Exception {
+        String email = email();
+        assertThat(register(payload(email, "candidate")).getResponse().getStatus()).isEqualTo(201);
+        var session = csrf();
+        var correct = login(session, email, PASSWORD, "candidate");
+        assertThat(correct.getResponse().getStatus()).isEqualTo(403);
+        assertThat(correct.getResponse().getContentAsString()).contains("EMAIL_NOT_VERIFIED");
+        var wrong = login(session, email, "incorrect-password", "candidate");
+        assertThat(wrong.getResponse().getStatus()).isEqualTo(401);
+        assertThat(wrong.getResponse().getContentAsString()).contains("INVALID_CREDENTIALS").doesNotContain("EMAIL_NOT_VERIFIED");
+        mvc.perform(get("/api/auth/me").cookie(session.cookie())).andExpect(status().isUnauthorized());
+    }
+
+    @Test void selectingAnotherRoleCannotAuthenticateOrEscalatePrivileges() throws Exception {
+        String email = activeAccount("candidate");
+        for (String role : List.of("employer", "admin")) {
+            var session = csrf();
+            var result = login(session, email, PASSWORD, role);
+            assertThat(result.getResponse().getStatus()).isEqualTo(401);
+            assertThat(result.getResponse().getContentAsString()).contains("INVALID_CREDENTIALS");
+            mvc.perform(get("/api/auth/me").cookie(session.cookie())).andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test void loginRequiresCsrfTokenAndMatchingSession() throws Exception {
+        String json = mapper.writeValueAsString(Map.of("email", email(), "password", PASSWORD, "accountType", "candidate"));
+        mvc.perform(post("/api/auth/login").contentType("application/json").content(json))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        var first = csrf();
+        var second = csrf();
+        mvc.perform(post("/api/auth/login").cookie(second.cookie()).header(first.headerName(), first.token())
+                .contentType("application/json").content(json)).andExpect(status().isForbidden());
+    }
+
+    @Test void loginValidatesInputWithoutEchoingPassword() throws Exception {
+        var result = login(csrf(), "bad-email", "12345", "superadmin");
+        assertThat(result.getResponse().getStatus()).isEqualTo(400);
+        assertThat(result.getResponse().getContentAsString()).contains("email", "password", "accountType").doesNotContain("12345");
+        var session = csrf();
+        mvc.perform(post("/api/auth/login").cookie(session.cookie()).header(session.headerName(), session.token())
+                .contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.password").exists());
+    }
+
+    @Test void currentAccountRequiresAuthentication() throws Exception {
+        mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    }
+
+    @Test void logoutNeedsFreshCsrfThenInvalidatesAuthenticatedSession() throws Exception {
+        var anonymous = csrf();
+        var loggedIn = login(anonymous, activeAccount("candidate"), PASSWORD, "candidate");
+        assertThat(loggedIn.getResponse().getStatus()).isEqualTo(200);
+        var authenticated = sessionCookie(loggedIn);
+        mvc.perform(post("/api/auth/logout").cookie(authenticated)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/auth/logout").cookie(authenticated).header(anonymous.headerName(), anonymous.token()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        var refreshed = mvc.perform(get("/api/auth/csrf").cookie(authenticated)).andExpect(status().isOk()).andReturn();
+        var fresh = mapper.readTree(refreshed.getResponse().getContentAsString());
+        mvc.perform(get("/api/auth/logout").cookie(authenticated)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/me").cookie(authenticated)).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout").cookie(authenticated)
+                        .header(fresh.get("headerName").asText(), fresh.get("token").asText()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.message").value("Đã đăng xuất."))
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
+        mvc.perform(get("/api/auth/me").cookie(authenticated)).andExpect(status().isUnauthorized());
+        assertThat(login(csrf(), mapper.readTree(loggedIn.getResponse().getContentAsString()).get("user").get("email").asText(),
+                PASSWORD, "candidate").getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test void loginPreservesSignificantPasswordWhitespace() throws Exception {
+        String email = email();
+        String password = " " + PASSWORD + " ";
+        var body = new HashMap<>(payload(email, "candidate"));
+        body.put("password", password);
+        assertThat(register(body).getResponse().getStatus()).isEqualTo(201);
+        assertThat(verifyToken(mailedToken(email)).getResponse().getStatus()).isEqualTo(200);
+        assertThat(login(csrf(), email, PASSWORD, "candidate").getResponse().getStatus()).isEqualTo(401);
+        assertThat(login(csrf(), email, password, "candidate").getResponse().getStatus()).isEqualTo(200);
     }
 }

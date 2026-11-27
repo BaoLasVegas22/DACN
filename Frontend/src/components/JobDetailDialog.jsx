@@ -1,0 +1,42 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatSalary, getJob } from '../jobs-api';
+import { Icon } from './Icon';
+
+export function JobDetailDialog({ id, onClose, onSave, saved, saving }) {
+  const dialog = useRef(null);
+  const detail = useQuery({ queryKey: ['jobs', 'detail', id], queryFn: () => getJob(id), retry: false, networkMode: 'always' });
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => { element.close(); };
+  }, []);
+  const data = detail.data;
+  return <dialog ref={dialog} className="home-job-dialog" aria-labelledby="job-detail-title"
+    onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="home-dialog-heading">
+      <h2 id="job-detail-title">{data?.job.title || 'Chi tiết việc làm'}</h2>
+      <button className="home-icon-button" type="button" onClick={onClose} aria-label="Đóng chi tiết việc làm"><Icon name="close" /></button>
+    </div>
+    {detail.isPending && <p role="status">Đang tải chi tiết việc làm…</p>}
+    {detail.isError && <div role="alert"><p>{detail.error.message}</p><button className="button demo-button" onClick={() => detail.refetch()}>Thử lại</button></div>}
+    {data && <>
+      <p className="home-detail-company">{data.job.company.name}</p>
+      <div className="home-detail-facts">
+        <div><small>Mức lương / tháng</small><strong>{formatSalary(data.job.salaryMin, data.job.salaryMax)}</strong></div>
+        <div><small>Địa điểm</small><strong>{data.job.location}</strong></div>
+        <div><small>Kinh nghiệm</small><strong>{data.job.experienceYears ? `Từ ${data.job.experienceYears} năm` : 'Không yêu cầu'}</strong></div>
+      </div>
+      <div className="home-job-tags">{data.job.skills.map((skill, index) => <span key={`${skill}-${index}`}>{skill}</span>)}</div>
+      <section><h3>Mô tả công việc</h3><p className="home-detail-text">{data.description}</p></section>
+      <section><h3>Yêu cầu ứng viên</h3><p className="home-detail-text">{data.requirements}</p></section>
+      <section><h3>Quyền lợi</h3><p className="home-detail-text">{data.benefits}</p></section>
+      {data.job.expiresAt && <p>Hạn ứng tuyển: {new Intl.DateTimeFormat('vi-VN').format(new Date(data.job.expiresAt))}</p>}
+      <button className="button primary" type="button" disabled={saving} onClick={() => onSave(data.job.id)}>
+        <Icon name="bookmark" />{saving ? 'Đang cập nhật…' : saved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
+      </button>
+    </>}
+  </dialog>;
+}

@@ -1,4 +1,4 @@
-/** Integrate the real login service once its API and session contract are known. */
+/** Keep credentials out of the mutation cache after the login service finishes. */
 export function loginMutationOptions(onLogin) {
   return {
     mutationKey: ['auth', 'login'],

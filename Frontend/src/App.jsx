@@ -3,26 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { RegisterForm } from './components/RegisterForm';
-import { LoginForm } from './components/LoginForm';
+import { LoginSession } from './components/LoginSession';
 import { Icon } from './components/Icon';
 import { registerAccount } from './auth-api';
-const careerPortrait = '/images/minh-hoa-su-nghiep.svg';
-function Brand() {
-    return <a className="brand" href="#co-hoi" aria-label="JobConnect"><span className="brand-symbol"><Icon name="briefcase" size={23}/></span><span>Job<span className="brand-accent">Connect</span></span></a>;
-}
-function CareerIllustration() {
-    return (<div className="career-illustration" aria-hidden="true">
-      <div className="illustration-orbit orbit-outer"/>
-      <div className="illustration-orbit orbit-inner"/>
-      <span className="illustration-star">✳</span>
-      <div className="portrait-frame">
-        <img src={careerPortrait} alt="" width="340" height="360"/>
-        <div className="portrait-caption"><span><Icon name="check" size={14}/></span>Tự tin với bước tiến mới</div>
-      </div>
-      <div className="match-card"><span className="match-icon"><Icon name="sparkle" size={24}/></span><div><span>Công việc dành cho bạn</span><b>98% phù hợp hồ sơ</b></div><span className="match-score">98<small>%</small></span></div>
-      <div className="opportunity-card"><span className="opportunity-check"><Icon name="check" size={20}/></span><div><b>Một khởi đầu mới!</b><span>Sẵn sàng cho cơ hội tiếp theo</span></div></div>
-    </div>);
-}
+import { Brand } from './components/Brand';
+import { CareerIllustration } from './components/CareerIllustration';
 export default function App({ mode = 'register' }) {
     const isLogin = mode === 'login';
     const formId = isLogin ? 'dang-nhap' : 'dang-ky';
@@ -38,7 +23,7 @@ export default function App({ mode = 'register' }) {
         <div className="container header-inner">
           <Brand />
           <nav className="primary-nav" aria-label="Điều hướng chính">
-            <a href="#co-hoi">Cơ hội nghề nghiệp</a>
+            <Link href="/">Trang chủ</Link>
             <Link href="/dang-nhap" className={isLogin ? 'active' : undefined} aria-current={isLogin ? 'page' : undefined}>Đăng nhập</Link>
             <Link href="/dang-ky" className={!isLogin ? 'active' : undefined} aria-current={!isLogin ? 'page' : undefined}>Tạo tài khoản</Link>
           </nav>
@@ -56,7 +41,7 @@ export default function App({ mode = 'register' }) {
             <div className="career-promise"><Icon name="shield" size={21}/><span>Hồ sơ của bạn. Cơ hội của bạn.</span></div>
           </section>
           {isLogin
-            ? <LoginForm accountType={selectedAccountType} onAccountTypeChange={setAccountType} />
+            ? <LoginSession accountType={selectedAccountType} onAccountTypeChange={setAccountType} />
             : <RegisterForm accountType={selectedAccountType} onAccountTypeChange={setAccountType} onRegister={registerAccount} loginHref="/dang-nhap" />}
         </div>
         <p className="page-caption">Một tài khoản, nhiều cơ hội. Cùng JobConnect tìm bước tiến tiếp theo của bạn.</p>

@@ -1,4 +1,4 @@
-# JobConnect — API đăng ký và xác thực email
+# JobConnect — Backend
 
 Java 21, Spring Boot 4.1.3, Spring Security, Spring Data JPA, Flyway, MySQL 8.4, Redis 7.4/Spring Session và Mailpit. RustFS tương thích S3 có trong profile Docker `files`; luồng đăng ký hiện chưa nhận tệp.
 
@@ -40,6 +40,65 @@ docker compose stop
 
 Database mới dùng migration `V1__create_registration_tables.sql`, tạo `app_users` và `email_verification_tokens` với khóa chính, khóa ngoại và unique email/token hash. Hibernate chỉ `validate`; Flyway `clean` bị tắt. Không dùng `ddl-auto=create/update` để tự thay schema.
 
+Migration `V2__create_job_catalog.sql` bổ sung `companies`, `job_postings`, `job_skills` và `saved_jobs`. Migration không sửa/xóa bảng tài khoản và không chèn dữ liệu tuyển dụng mẫu. Database local giữ trống các bảng mới, chờ dữ liệu thật.
+
+## API trang chủ và việc làm
+
+Trang chủ frontend ở `/`, lấy dữ liệu thật từ MySQL qua các API dưới đây. Các GET công khai không yêu cầu đăng nhập.
+
+| API | Chức năng |
+| --- | --- |
+| `GET /api/home` | Số việc làm đang tuyển, số doanh nghiệp đang tuyển, tối đa 6 doanh nghiệp/việc làm, nhóm kỹ năng và địa điểm |
+| `GET /api/jobs?q=&location=&company=&experience=&sort=newest&page=0&size=6` | Tìm kiếm, lọc kinh nghiệm và phân trang/sắp xếp việc làm |
+| `GET /api/jobs/filters` | Địa điểm và tối đa 6 kỹ năng phổ biến từ các tin còn tuyển |
+| `GET /api/jobs/{id}` | Chi tiết công việc còn tuyển |
+| `GET /api/jobs/saved` | Các ID việc làm đã lưu của ứng viên đang đăng nhập |
+| `PUT /api/jobs/{id}/saved` | Lưu việc làm cho ứng viên hiện tại; gọi lại không tạo bản ghi trùng |
+| `DELETE /api/jobs/{id}/saved` | Bỏ lưu việc làm của chính ứng viên hiện tại |
+
+### Dữ liệu trang chủ
+
+`GET /api/home` trả:
+
+```json
+{
+  "stats": { "jobCount": 0, "companyCount": 0 },
+  "companies": [],
+  "featuredJobs": [],
+  "categories": [
+    { "name": "Lập trình Java", "keyword": "Java", "icon": "code", "jobCount": 0 },
+    { "name": "Phát triển Frontend", "keyword": "React", "icon": "grid", "jobCount": 0 },
+    { "name": "DevOps & Hạ tầng", "keyword": "DevOps", "icon": "sliders", "jobCount": 0 },
+    { "name": "Phát triển Backend", "keyword": "Spring Boot", "icon": "file", "jobCount": 0 }
+  ],
+  "locations": []
+}
+```
+
+Các nhóm kỹ năng là lối tắt tìm kiếm từ mockup, dùng cùng điều kiện tìm kiếm và đếm với danh sách kết quả. Chỉ tin `published=true` và chưa hết hạn (`expires_at` trống hoặc ở tương lai) được hiển thị/đếm. Doanh nghiệp chỉ xuất hiện khi có tin còn tuyển. Trang chủ ưu tiên `featured=true`, sau đó tin mới nhất và ID giảm dần để thứ tự ổn định. Lỗi database không được chuyển thành danh sách rỗng giả.
+
+### Tìm kiếm và chi tiết
+
+- `q`: tối đa 200 ký tự sau trim, tìm trong chức danh, tên doanh nghiệp và kỹ năng. Các ký tự `%`, `_` được tìm như văn bản, không dùng làm wildcard.
+- `location`: tối đa 100 ký tự, lọc địa điểm; `company`: ID doanh nghiệp dương. Có thể kết hợp các điều kiện.
+- `experience`: trống để lấy tất cả, `junior` cho yêu cầu dưới 2 năm, `mid` từ 2 đến 3 năm, `senior` từ 4 năm. Có thể kết hợp với từ khóa, địa điểm và doanh nghiệp.
+- `sort`: `newest` (mặc định) lấy tin mới nhất; `salary` sắp xếp lương giảm dần theo mức tối thiểu, dùng mức tối đa nếu chỉ có mức tối đa. Tin thỏa thuận không có hai mức lương nằm cuối. Khi bằng nhau, dùng thời gian tạo rồi ID giảm dần để phân trang ổn định. Đây là thứ tự theo dữ liệu tin, không phải điểm gợi ý AI.
+- `page`: từ 0 đến 10000; `size`: từ 1 đến 20. Sai tham số trả `400 INVALID_PARAMETERS`.
+- Danh sách trả `items`, `totalElements`, `totalPages`, `page`, `size`; danh sách trống là kết quả hợp lệ khi chưa có dữ liệu.
+- Mỗi việc làm gồm `id`, `title`, `company` (`id`, `name`, `logoText`), `location`, `employmentType`, `salaryMin`, `salaryMax`, `experienceYears`, `skills`, `createdAt`, `expiresAt`.
+- Lương lưu bằng VND/tháng; hai đầu lương có thể trống để biểu thị thỏa thuận. `job_skills.skill_order` bắt đầu từ 0 để giữ thứ tự kỹ năng.
+- Chi tiết trả `job` cùng `description`, `requirements`, `benefits` dạng văn bản. Không có tin, tin nháp hoặc hết hạn đều trả `404 JOB_NOT_FOUND`.
+
+`GET /api/jobs/filters` trả `{"locations":[],"skills":[]}` khi chưa có dữ liệu. Địa điểm và kỹ năng chỉ lấy từ tin đang xuất bản/chưa hết hạn. Kỹ năng phổ biến đếm theo số tin khác nhau, tối đa 6 kỹ năng, bằng số lượng thì xếp theo tên. API không đưa vào danh sách những địa điểm/kỹ năng giả từ mockup.
+
+Frontend dùng trang `/tim-viec-lam` cho kết quả tìm kiếm, gồm bộ lọc kinh nghiệm/địa điểm/kỹ năng, sắp xếp và phân trang. Các yêu cầu cũ không có `experience` hoặc `sort` giữ hành vi tìm kiếm và cấu trúc phản hồi như trước. Không cần migration mới cho các bộ lọc này.
+
+### Lưu việc làm
+
+Các API lưu việc làm chỉ dành cho tài khoản ứng viên đã kích hoạt, dùng cookie phiên hiện có. PUT/DELETE phải gửi CSRF mới lấy từ `GET /api/auth/csrf`; frontend tự thực hiện bước này. Không nhận `userId` từ client: backend xác định người dùng từ phiên. Nhà tuyển dụng bị từ chối với HTTP `403`; chưa đăng nhập/hết phiên trả `401`. Không thể lưu tin nháp, tin hết hạn hoặc tin không tồn tại.
+
+Hiện chưa có API đăng tin/quản lý doanh nghiệp. Khi bổ sung dữ liệu thật, tin phải liên kết tới doanh nghiệp, có đủ thông tin bắt buộc và được xuất bản mới xuất hiện trên trang chủ. Không có seed/demo tự động. Các fixture kiểm thử chỉ chạy trong Testcontainers và được rollback, không thêm vào MySQL local.
+
 ## Chạy frontend và thử toàn bộ luồng
 
 ```sh
@@ -54,6 +113,8 @@ Mở `http://127.0.0.1:3000/dang-ky`, nhập tên, email, mật khẩu và chọ
 2. Mở email “Xác thực email JobConnect” đúng địa chỉ vừa đăng ký.
 3. Mở liên kết và bấm **Xác thực email**.
 4. Tài khoản chuyển từ `PENDING_VERIFICATION` sang `ACTIVE`.
+5. Mở `/dang-nhap`, nhập email, mật khẩu và chọn đúng vai trò đã đăng ký.
+6. Sau đăng nhập thành công, frontend tự chuyển về trang chủ. Tải lại trang để kiểm tra phiên vẫn được giữ; bấm tên tài khoản trên header rồi **Đăng xuất** để kết thúc phiên.
 
 Email gửi liên kết về `FRONTEND_URL` (mặc định cổng 3000). Nếu frontend chạy cổng khác, sửa `FRONTEND_URL` trong `Backend/.env` và chạy lại `docker compose up -d backend`. Next.js dùng `BACKEND_URL` phía server (mặc định `http://127.0.0.1:8081`) để proxy `/api/auth/*`; khi đổi URL này cần khởi động lại dev server hoặc build lại frontend.
 
@@ -105,6 +166,46 @@ Thành công trả `200` và `message`. Token có 256 bit ngẫu nhiên, lưu SH
 
 Token chỉ dùng một lần. Hết hạn, sai mã hoặc đã dùng đều bị từ chối. Khóa dòng database bảo vệ trước hai yêu cầu xác thực đồng thời.
 
+### `POST /api/auth/login`
+
+Lấy CSRF bằng `GET /api/auth/csrf` trước, giữ cookie và gửi header CSRF cùng JSON:
+
+```json
+{
+  "email": "ban@example.com",
+  "password": "<mat-khau-da-dang-ky>",
+  "accountType": "candidate"
+}
+```
+
+Thành công trả `200`:
+
+```json
+{
+  "message": "Đăng nhập thành công.",
+  "user": {
+    "id": "<id-tai-khoan>",
+    "fullName": "Nguyễn Văn A",
+    "email": "ban@example.com",
+    "accountType": "candidate"
+  }
+}
+```
+
+- Email được trim và so sánh không phân biệt chữ hoa/thường; mật khẩu được giữ nguyên và kiểm tra qua `PasswordEncoder` hiện có.
+- Chỉ tài khoản đã xác thực email được đăng nhập. Đúng mật khẩu nhưng chưa xác thực trả `403 EMAIL_NOT_VERIFIED`. Sai mật khẩu, email không tồn tại hoặc chọn sai vai trò đều trả `401 INVALID_CREDENTIALS` với cùng thông báo chung.
+- Vai trò phải khớp quyền đọc từ database. Giao diện vẫn có lựa chọn `admin` theo mockup, nhưng database hiện chỉ có `candidate`/`employer`; lựa chọn admin không cấp quyền và không có tài khoản admin demo.
+- Đăng nhập đổi mã phiên để chống session fixation, xóa CSRF cũ và lưu SecurityContext trong phiên Redis. Cookie `JOBCONNECT_SESSION` có `HttpOnly` và `SameSite=Lax`; thời gian chờ phiên là 30 phút không hoạt động.
+- Không trả JWT, mật khẩu hoặc password hash; thông tin xác thực được xóa khỏi đối tượng Authentication trước khi lưu phiên.
+
+### `GET /api/auth/me`
+
+Gửi cookie phiên để nhận thông tin tài khoản hiện tại (`id`, `fullName`, `email`, `accountType`) với HTTP `200`. Chưa đăng nhập, phiên hết hạn hoặc đã đăng xuất trả `401 AUTHENTICATION_REQUIRED`. Không cần CSRF cho GET; phản hồi không được cache.
+
+### `POST /api/auth/logout`
+
+Lấy **CSRF mới** bằng `GET /api/auth/csrf` sau đăng nhập, rồi gửi POST cùng cookie và header CSRF. Thành công trả `200` với `{"message":"Đã đăng xuất."}`, hủy phiên Redis và xóa cookie. Thiếu/sai CSRF trả `403`; GET không thực hiện đăng xuất. Frontend tự lấy CSRF trước mỗi POST nên không cần lưu token ở trình duyệt.
+
 ### Phản hồi lỗi
 
 ```json
@@ -118,10 +219,10 @@ Token chỉ dùng một lần. Hết hạn, sai mã hoặc đã dùng đều b�
 | HTTP | Trường hợp |
 | --- | --- |
 | 400 | Dữ liệu/JSON không hợp lệ; token sai, hết hạn hoặc đã dùng |
-| 401 | Truy cập endpoint cần đăng nhập |
-| 403 | Thiếu/sai CSRF hoặc không đủ quyền |
+| 401 | Sai email/mật khẩu/vai trò hoặc truy cập endpoint cần đăng nhập khi chưa có phiên hợp lệ |
+| 403 | Thiếu/sai CSRF, không đủ quyền hoặc tài khoản chưa xác thực email khi đăng nhập |
 | 409 | Email đã tồn tại, kể cả khi hai yêu cầu đăng ký đồng thời |
-| 503 | Không gửi được email; transaction tài khoản/token được rollback |
+| 503 | Không gửi được email (rollback đăng ký) hoặc dịch vụ kiểm tra tài khoản không sẵn sàng |
 | 500 | Lỗi hệ thống, phản hồi chung không chứa thông tin nội bộ |
 
 Không ghi request body, mật khẩu hay token xác thực vào log ứng dụng.
@@ -142,14 +243,14 @@ Nếu máy có nhiều JDK, đặt `JAVA_HOME` trỏ đến Java 21. Trên máy 
 JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home mvn test
 ```
 
-Kiểm thử nằm trong `Backend/tests/java`, được cấu hình qua Maven. Testcontainers tạo MySQL 8.4, Redis 7.4 và Mailpit tạm thời; dùng database/container riêng, không xóa dữ liệu Docker Compose. Các ca kiểm tra gồm CSRF, cookie phiên, băm mật khẩu, role admin, email trùng/đăng ký đồng thời, gửi SMTP, rollback khi gửi mail lỗi, token hết hạn/dùng lại và xác thực đồng thời.
+Kiểm thử nằm trong `Backend/tests/java`, được cấu hình qua Maven. Testcontainers tạo MySQL 8.4, Redis 7.4 và Mailpit tạm thời; dùng database/container riêng, không xóa dữ liệu Docker Compose. Các ca kiểm tra gồm đăng ký/xác thực, đăng nhập ứng viên/nhà tuyển dụng, tài khoản chưa kích hoạt, sai thông tin/vai trò, chống nâng quyền admin, CSRF, đổi mã phiên, giữ phiên qua yêu cầu mới, xóa credentials khỏi phiên và vô hiệu hóa phiên sau đăng xuất.
 
 Frontend có kiểm thử service gọi API trong `Frontend/tests/auth-api.test.mjs`.
 
 ## Phạm vi và giới hạn hiện tại
 
-- Đã có tạo tài khoản và xác thực email; API đăng nhập thật, Google OAuth, đổi/quên mật khẩu và gửi lại liên kết xác thực chưa được triển khai. Không tự tạo phiên đăng nhập sau đăng ký hoặc xác thực.
-- `UserDetailsService` đánh dấu tài khoản chờ xác thực là disabled, sẵn sàng cho bước đăng nhập sau này.
+- Đã có tạo tài khoản, xác thực email, đăng nhập, xem tài khoản hiện tại và đăng xuất. Google OAuth, đổi/quên mật khẩu và gửi lại liên kết xác thực chưa được triển khai. Không tự tạo phiên đăng nhập sau đăng ký hoặc xác thực.
+- `UserDetailsService` đánh dấu tài khoản chờ xác thực là disabled; đăng nhập chỉ báo chưa xác thực sau khi mật khẩu đã được kiểm tra đúng.
 - Mailpit chỉ dùng kiểm tra email trên máy cá nhân, không chuyển thư ra Internet.
 - SMTP được gửi trong transaction để rollback khi gửi lỗi. Chưa có outbox/retry cho trường hợp SMTP nhận thư nhưng commit database thất bại; cần xử lý trước triển khai production.
 - Môi trường hiện tại dùng HTTP loopback. Khi triển khai thật phải cấu hình SMTP, HTTPS, `SESSION_COOKIE_SECURE=true`, miền frontend và giới hạn lạm dụng phù hợp. Chưa có rate limiting cho API công khai.
@@ -159,3 +260,5 @@ Frontend có kiểm thử service gọi API trong `Frontend/tests/auth-api.test.
 - [Spring Boot — Spring Session](https://docs.spring.io/spring-boot/4.1/reference/web/spring-session.html)
 - [Spring Security — CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
 - [Spring Security — Password Storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)
+- [Spring Security — Session Management](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
+- [Spring Security — Logout](https://docs.spring.io/spring-security/reference/servlet/authentication/logout.html)

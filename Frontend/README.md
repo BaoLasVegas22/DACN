@@ -12,7 +12,32 @@ npm ci
 npm run dev
 ```
 
-Mở `http://127.0.0.1:3000/dang-ky` hoặc `http://127.0.0.1:3000/dang-nhap`. Đường dẫn `/` và đường dẫn cũ `/dang-ky.html` chuyển đến `/dang-ky`; `/dang-nhap.html` chuyển đến `/dang-nhap`.
+Mở `http://127.0.0.1:3000/` để xem trang chủ, `/tim-viec-lam` để tìm việc, `/dang-ky` để đăng ký hoặc `/dang-nhap` để đăng nhập. Đường dẫn cũ `/trang-chu.html` chuyển đến `/`; `/tim-viec-lam.html` chuyển đến `/tim-viec-lam`; `/dang-ky.html` chuyển đến `/dang-ky`; `/dang-nhap.html` chuyển đến `/dang-nhap`.
+
+## Trang chủ
+
+Trang `/` dựa trên `../Mockups/trang-chu.html`, gồm hero tìm kiếm, doanh nghiệp đang tuyển, việc làm, nhóm kỹ năng và lời mời tạo tài khoản. `Home.jsx` dùng TanStack Query để đọc `/api/home` và `/api/jobs`; `jobs-api.js` kiểm tra phản hồi bằng Zod. Next.js proxy các API này về `BACKEND_URL` như phần xác thực.
+
+- Không có dữ liệu tuyển dụng mẫu. Khi database trống, hiển thị số 0 và thông báo chưa có doanh nghiệp/việc làm; lỗi mạng có thông báo riêng và nút thử lại.
+- Ô tìm kiếm, nút xem tất cả, doanh nghiệp và nhóm kỹ năng dẫn đến trang `/tim-viec-lam` với bộ lọc trong URL. Các liên kết tìm kiếm cũ ở trang chủ vẫn đọc được.
+- Chi tiết mở trong hộp thoại từ API `/api/jobs/{id}`, hỗ trợ đóng bằng Escape và nút đóng. URL có `job=<id>` để mở lại đúng tin.
+- Nút lưu gọi PUT/DELETE có CSRF và cookie phiên; danh sách lưu lấy từ backend theo từng tài khoản. Khách được dẫn tới đăng nhập; chỉ ứng viên có quyền lưu việc làm.
+- Header đọc phiên hiện tại và liên kết tới tài khoản đã đăng nhập. Logo trên trang xác thực cũng dẫn về trang chủ.
+- `home.css` chứa kiểu giao diện riêng; `Brand.jsx` và `CareerIllustration.jsx` dùng chung với các trang xác thực.
+
+Dữ liệu thật phải được bổ sung ở backend; API đăng tin/quản lý doanh nghiệp chưa được triển khai. Chi tiết và dữ liệu kiểm thử xem [Backend/README.md](../Backend/README.md#api-trang-chủ-và-việc-làm).
+
+## Trang tìm việc làm
+
+`/tim-viec-lam` dựa trên `Mockups/tim-viec-lam.html`. `JobSearch.jsx` gọi `/api/jobs` để lấy kết quả và `/api/jobs/filters` để lấy địa điểm/kỹ năng từ dữ liệu thật.
+
+- Có tìm theo từ khóa/doanh nghiệp/kỹ năng, địa điểm; lọc kinh nghiệm dưới 2 năm, 2–3 năm hoặc từ 4 năm; sắp xếp mới nhất hoặc lương cao. Đổi bộ lọc/sắp xếp sẽ quay lại trang kết quả đầu tiên.
+- Các bộ lọc nằm trong query `q`, `location`, `company`, `experience`, `sort`, `page`. Tải lại/chia sẻ URL giữ nguyên lựa chọn. Có nút xóa từng bộ lọc và đặt lại tất cả.
+- Phân trang chạy ở backend; thẻ việc làm, hộp thoại chi tiết và lưu/bỏ lưu dùng lại thành phần/logic của trang chủ. `RecruitmentLayout.jsx` và `JobSearchForm.jsx` được dùng chung cho hai trang.
+- `jobs.css` bổ sung bố cục sidebar/kết quả, hỗ trợ điện thoại. Bộ lọc có thể thu gọn bằng phần tiêu đề.
+- Có trạng thái đang tải, không có dữ liệu, không tìm thấy kết quả và lỗi có thể thử lại. Không tạo dữ liệu tuyển dụng mẫu.
+
+Ví dụ: `/tim-viec-lam?q=Java&location=H%C3%A0%20N%E1%BB%99i&experience=mid&sort=salary`.
 
 ```sh
 npm test
@@ -31,6 +56,7 @@ npm start
 - `src/App.jsx`: bố cục dùng chung, liên kết qua lại giữa hai trang và vai trò đang chọn.
 - `src/components/RegisterForm.jsx`: biểu mẫu, thao tác mật khẩu và `useMutation`.
 - `src/components/LoginForm.jsx`: email, mật khẩu, vai trò và phản hồi đăng nhập.
+- `src/components/LoginSession.jsx`: kết nối đăng nhập, kiểm tra phiên khi mở trang và đăng xuất.
 - `src/registration.js`: schema Zod, kiểm tra biểu mẫu và chuẩn hóa payload.
 - `src/registration-mutation.js`: tùy chọn mutation cho dịch vụ đăng ký.
 - `src/login.js`, `src/login-mutation.js`: schema và mutation cho đăng nhập.
@@ -50,7 +76,8 @@ Các file ứng dụng là JavaScript/JSX; không cần TypeScript hay Vite.
 - Đăng nhập có ba vai trò theo mockup: ứng viên, nhà tuyển dụng, quản trị viên. Đăng ký chỉ có ứng viên và nhà tuyển dụng. Chọn vai trò trên giao diện không cấp quyền truy cập hệ thống.
 - Trang đăng ký có nút “Tiếp tục với Google” và biểu tượng Google lưu cục bộ. Hiện chỉ triển khai giao diện: nút hiển thị thông báo tính năng sắp có, không kiểm tra các ô email/mật khẩu, không tải SDK Google và không gửi dữ liệu. Đăng nhập Google thực tế sẽ được tích hợp khi có cấu hình và dịch vụ xác thực.
 - Đăng ký đã kết nối Spring Boot qua proxy `/api/auth/*`: lấy CSRF trong phiên Redis, gửi dữ liệu và hiển thị lỗi theo trường. Sau thành công, cần mở email trong Mailpit và xác thực trước khi đăng nhập.
-- API đăng nhập và tài khoản demo chưa được kết nối. Google vẫn chỉ có giao diện như phạm vi đã chọn.
+- Đăng nhập đã kết nối API, chỉ chấp nhận tài khoản đã xác thực email và đúng vai trò. Sau thành công tự chuyển về trang chủ bằng `router.replace('/')`; đăng nhập thất bại giữ nguyên biểu mẫu và hiển thị lỗi. `GET /api/auth/me` khôi phục thông tin khi tải lại trang. Đăng xuất hủy phiên ở backend trước khi xóa thông tin hiển thị.
+- Giao diện đăng nhập không có tùy chọn dùng tài khoản demo. Google vẫn chỉ có giao diện như phạm vi đã chọn. Lựa chọn quản trị viên không cấp quyền; database hiện chưa hỗ trợ tạo tài khoản admin.
 
 ## Kết nối backend
 
@@ -64,7 +91,11 @@ Payload gồm `fullName`, `email`, `password`, `accountType` (`candidate` hoặc
 
 Hợp đồng đăng ký đã được triển khai tại `POST /api/auth/register`; xác thực email tại `POST /api/auth/verify-email`. Xem cấu trúc dữ liệu, lỗi và cách chạy MySQL/Redis/Mailpit trong `../Backend/README.md`. Backend kiểm tra dữ liệu và quyền đăng ký vai trò độc lập với frontend.
 
-`LoginForm` nhận `onLogin(payload)` là hàm bất đồng bộ. Payload gồm `email`, `password`, `accountType` (`candidate`, `employer` hoặc `admin`). Hàm tích hợp cần thiết lập phiên đăng nhập theo hợp đồng backend và reject khi xác thực thất bại. Giao diện chỉ thông báo thành công khi Promise hoàn tất; không tự lưu token hoặc mật khẩu. Quyền thực tế phải do backend xác định sau khi kiểm tra thông tin đăng nhập.
+`LoginSession` truyền `onLogin(payload)` vào `LoginForm`, gọi `POST /api/auth/login` qua `loginAccount` và cập nhật dữ liệu tài khoản công khai trong TanStack Query. Payload gồm `email`, `password`, `accountType` (`candidate`, `employer` hoặc `admin`). Lỗi sai thông tin, chưa xác thực email và lỗi mạng được hiển thị từ API. Không tự retry đăng nhập; biểu mẫu khóa khi đang gửi và mutation được reset sau khi hoàn tất.
+
+`getCurrentAccount` gọi `GET /api/auth/me`; chưa có phiên/hết phiên trả `null`, lỗi dịch vụ vẫn được báo riêng. `logoutAccount` lấy CSRF mới rồi gọi `POST /api/auth/logout`. Cookie HttpOnly được trình duyệt giữ; không lưu mật khẩu, cookie phiên hoặc token trong localStorage/sessionStorage. Chỉ thông tin công khai được giữ trong query `['auth', 'me']`.
+
+Để thử: đăng ký → mở Mailpit xác thực → đăng nhập đúng vai trò → tự chuyển về trang chủ. Tải lại trang để kiểm tra phiên; bấm tên tài khoản trên header để về `/dang-nhap` và đăng xuất. Trang chủ đã kết nối API; các màn hình quản lý khác trong Mockups chưa được chuyển thành ứng dụng frontend.
 
 ## Tài liệu thư viện
 

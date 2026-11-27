@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { createLoginPayload, validateLogin } from '../login';
 import { loginMutationOptions } from '../login-mutation';
 import { MIN_PASSWORD_LENGTH } from '../registration';
 import { Icon } from './Icon';
+import { AuthApiError } from '../auth-api';
 
 const initialFields = { email: '', password: '' };
 const accountTypes = [
@@ -15,22 +16,32 @@ const accountTypes = [
   { value: 'admin', label: 'Quản trị viên', icon: 'shield' },
 ];
 
-export function LoginForm({ accountType, onAccountTypeChange, onLogin }) {
+export function LoginForm({ accountType, onAccountTypeChange, onLogin, sessionError, onRetrySession }) {
   const [fields, setFields] = useState(initialFields);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [serverErrors, setServerErrors] = useState({});
   const inputs = useRef({});
+  const serverErrorFocus = useRef(null);
   const submitting = useRef(false);
   const loginMutation = useMutation(loginMutationOptions(onLogin));
   const pending = loginMutation.isPending;
-  const errors = validateLogin(fields, accountType);
-  const selectedRole = accountTypes.find(role => role.value === accountType);
+  const clientErrors = validateLogin(fields, accountType);
+  const errors = { ...serverErrors, ...clientErrors };
+
+  useEffect(() => {
+    if (!pending && serverErrorFocus.current) {
+      inputs.current[serverErrorFocus.current]?.focus();
+      serverErrorFocus.current = null;
+    }
+  }, [pending, serverErrors]);
 
   function updateField(name, value) {
     setFields(current => ({ ...current, [name]: value }));
     setFeedback(null);
+    setServerErrors(current => { const next = { ...current }; delete next[name]; return next; });
   }
 
   async function handleSubmit(event) {
@@ -38,7 +49,8 @@ export function LoginForm({ accountType, onAccountTypeChange, onLogin }) {
     if (submitting.current) return;
     setSubmitted(true);
     setFeedback(null);
-    const firstInvalid = ['email', 'password'].find(name => errors[name]);
+    setServerErrors({});
+    const firstInvalid = ['email', 'password'].find(name => clientErrors[name]);
     if (firstInvalid) {
       inputs.current[firstInvalid]?.focus();
       return;
@@ -60,8 +72,11 @@ export function LoginForm({ accountType, onAccountTypeChange, onLogin }) {
       setTouched({});
       setSubmitted(false);
       setFeedback({ type: 'success', message: 'Đăng nhập thành công.' });
-    } catch {
-      setFeedback({ type: 'error', message: 'Chưa thể đăng nhập. Vui lòng kiểm tra thông tin hoặc thử lại sau.' });
+    } catch (error) {
+      const fieldErrors = error instanceof AuthApiError ? error.fieldErrors : {};
+      setServerErrors(fieldErrors);
+      serverErrorFocus.current = ['email', 'password'].find(name => fieldErrors[name]) || null;
+      setFeedback({ type: 'error', message: error instanceof AuthApiError ? error.message : 'Chưa thể đăng nhập. Vui lòng kiểm tra thông tin hoặc thử lại sau.' });
     } finally {
       submitting.current = false;
       loginMutation.reset();
@@ -110,13 +125,17 @@ export function LoginForm({ accountType, onAccountTypeChange, onLogin }) {
         <h1>Rất vui được gặp lại bạn</h1>
         <p>Đăng nhập để tiếp tục hành trình sự nghiệp.</p>
       </div>
+      {sessionError && <div className="form-feedback" role="alert">
+        <p className="feedback feedback-error">{sessionError}</p>
+        <button className="button demo-button" type="button" disabled={pending} onClick={onRetrySession}>Kiểm tra lại phiên đăng nhập</button>
+      </div>}
       <form noValidate onSubmit={handleSubmit} aria-busy={pending}>
         <fieldset className="account-picker login-role-picker" disabled={pending}>
           <legend className="sr-only">Bạn muốn đăng nhập với vai trò nào?</legend>
           {accountTypes.map(role => (
             <label key={role.value} className={`account-option${accountType === role.value ? ' selected' : ''}`}>
               <input type="radio" name="accountType" value={role.value} checked={accountType === role.value}
-                onChange={() => { onAccountTypeChange(role.value); setFeedback(null); }} />
+                onChange={() => { onAccountTypeChange(role.value); setFeedback(null); setServerErrors({}); }} />
               <Icon name={role.icon} size={18} />
               <span>{role.label}</span>
             </label>
@@ -134,11 +153,6 @@ export function LoginForm({ accountType, onAccountTypeChange, onLogin }) {
         </button>
       </form>
       <p className="login-prompt">Bạn chưa có tài khoản? <Link href="/dang-ky">Đăng ký miễn phí</Link></p>
-      <div className="auth-divider"><span>hoặc trải nghiệm trước</span></div>
-      <button className="button demo-button" type="button" disabled={pending}
-        onClick={() => setFeedback({ type: 'info', message: 'Tài khoản demo hiện chưa được mở.' })}>
-        Dùng tài khoản demo {selectedRole?.label.toLowerCase()}
-      </button>
       <div className="privacy-note login-privacy-note"><Icon name="shield" size={17} /><p>Thông tin đăng nhập được giữ riêng trong phiên nhập liệu của bạn.</p></div>
     </div>
   );

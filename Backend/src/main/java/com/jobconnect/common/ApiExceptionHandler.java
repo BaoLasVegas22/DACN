@@ -12,6 +12,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -26,12 +27,17 @@ public class ApiExceptionHandler {
     ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException error) {
         Map<String, String> fields = new LinkedHashMap<>();
         error.getBindingResult().getFieldErrors().forEach(field -> fields.putIfAbsent(field.getField(), field.getDefaultMessage()));
-        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", "Vui lòng kiểm tra thông tin đăng ký.", fields));
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", "Vui lòng kiểm tra thông tin đã nhập.", fields));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleMalformedJson() {
         return ResponseEntity.badRequest().body(new ApiError("INVALID_JSON", "Dữ liệu gửi lên không hợp lệ.", Map.of()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> handleInvalidParameter() {
+        return ResponseEntity.badRequest().body(new ApiError("INVALID_PARAMETERS", "Tham số yêu cầu không hợp lệ.", Map.of()));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

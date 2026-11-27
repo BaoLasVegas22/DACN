@@ -32,6 +32,6 @@ public class RegistrationController {
     @PostMapping("/verify-email")
     public Map<String, String> verifyEmail(@Valid @RequestBody VerificationRequest request) {
         registrationService.verifyEmail(request.token());
-        return Map.of("message", "Email đã được xác thực. Bạn có thể đăng nhập sau khi chức năng đăng nhập được kết nối.");
+        return Map.of("message", "Email đã được xác thực. Bạn có thể đăng nhập ngay.");
     }
 }
