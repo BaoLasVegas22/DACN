@@ -1,0 +1,20 @@
+# Local environment files and generated credentials
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+target/
+dist/
+out/
+.sites-runtime/
+coverage/
+
+# Local editor and operating-system files
+.DS_Store
+.idea/
+*.iml
+*.log
+*.local
