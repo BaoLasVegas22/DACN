@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { RegisterForm } from './components/RegisterForm';
 import { LoginSession } from './components/LoginSession';
 import { Icon } from './components/Icon';
@@ -21,11 +20,6 @@ export default function App({ mode = 'register' }) {
       <header className="site-header">
         <div className="container header-inner">
           <Brand />
-          <nav className="primary-nav" aria-label="Điều hướng chính">
-            <Link href="/">Trang chủ</Link>
-            <Link href="/dang-nhap" className={isLogin ? 'active' : undefined} aria-current={isLogin ? 'page' : undefined}>Đăng nhập</Link>
-            <Link href="/dang-ky" className={!isLogin ? 'active' : undefined} aria-current={!isLogin ? 'page' : undefined}>Tạo tài khoản</Link>
-          </nav>
           <button className="employer-link" type="button" onClick={chooseEmployer}><span>Bạn đang tìm nhân tài?</span>Nhà tuyển dụng</button>
         </div>
       </header>

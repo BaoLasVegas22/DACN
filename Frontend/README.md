@@ -68,6 +68,7 @@ Các file ứng dụng là JavaScript/JSX; không cần TypeScript hay Vite.
 
 ## Hành vi biểu mẫu
 
+- Header của trang đăng nhập và đăng ký không có menu “Trang chủ / Đăng nhập / Tạo tài khoản”; bấm logo JobConnect để về trang chủ. Liên kết chuyển giữa đăng nhập và đăng ký nằm dưới biểu mẫu.
 - Chọn vai trò ứng viên hoặc nhà tuyển dụng; giữ dữ liệu khi đổi vai trò.
 - Zod kiểm tra họ tên, email, mật khẩu tối thiểu 6 ký tự theo mockup và mật khẩu xác nhận.
 - Hiện/ẩn từng mật khẩu, hỗ trợ bàn phím, mô tả lỗi cho trình đọc màn hình và focus vào trường lỗi đầu tiên.
