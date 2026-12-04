@@ -6,7 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { registrationMutationOptions } from '../registration-mutation';
 import { createRegistrationPayload, MIN_PASSWORD_LENGTH, validateRegistration } from '../registration';
 import { Icon } from './Icon';
-import { AuthApiError } from '../auth-api';
+import { AuthApiError, resendVerification } from '../auth-api';
 const initialFields = {
     fullName: '', email: '', password: '', confirmPassword: '',
 };
@@ -21,6 +21,9 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
     const [feedback, setFeedback] = useState(null);
     const [serverErrors, setServerErrors] = useState({});
     const [googleNoticeVisible, setGoogleNoticeVisible] = useState(false);
+    const [registeredEmail, setRegisteredEmail] = useState('');
+    const [resendFeedback, setResendFeedback] = useState(null);
+    const [resending, setResending] = useState(false);
     const inputs = useRef({});
     const serverErrorFocus = useRef(null);
     const submitting = useRef(false);
@@ -62,6 +65,8 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
         submitting.current = true;
         try {
             await registrationMutation.mutateAsync(createRegistrationPayload(fields, accountType));
+            setRegisteredEmail(fields.email.trim());
+            setResendFeedback(null);
             setFields(initialFields);
             setTouched({});
             setSubmitted(false);
@@ -81,6 +86,19 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
             submitting.current = false;
             // Remove password-bearing mutation variables after completion.
             registrationMutation.reset();
+        }
+    }
+    async function handleResendVerification() {
+        if (!registeredEmail || resending) return;
+        setResending(true);
+        setResendFeedback(null);
+        try {
+            const response = await resendVerification(registeredEmail);
+            setResendFeedback({ type: 'success', message: response.message });
+        } catch (error) {
+            setResendFeedback({ type: 'error', message: error instanceof AuthApiError ? error.message : 'Chưa thể gửi lại email lúc này.' });
+        } finally {
+            setResending(false);
         }
     }
     function renderField(name, label, placeholder, autoComplete) {
@@ -133,6 +151,7 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
         {renderField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', 'new-password')}
         <div className="form-feedback" aria-live="polite" aria-atomic="true">
           {feedback && <p className={`feedback feedback-${feedback.type}`}><Icon name={feedback.type === 'success' ? 'check' : 'info'} size={19}/>{feedback.message}</p>}
+          {registeredEmail && feedback?.type === 'success' && <div className="resend-verification"><p>Chưa nhận được email? Kiểm tra thư rác hoặc gửi lại tới <b>{registeredEmail}</b>.</p><button className="button secondary" type="button" onClick={handleResendVerification} disabled={resending}>{resending ? 'Đang gửi…' : 'Gửi lại email xác thực'}</button>{resendFeedback && <p className={`feedback feedback-${resendFeedback.type}`}>{resendFeedback.message}</p>}</div>}
           {submitted && Object.keys(errors).length > 0 && <span className="sr-only">Vui lòng kiểm tra các trường có thông báo lỗi.</span>}
         </div>
         <button className="button primary submit-button" type="submit" disabled={pending}>

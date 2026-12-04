@@ -143,6 +143,7 @@ export function LoginForm({ accountType, onAccountTypeChange, onLogin, sessionEr
         </fieldset>
         {renderField('email', 'Địa chỉ email', 'ban@example.com')}
         {renderField('password', 'Mật khẩu', 'Nhập mật khẩu của bạn')}
+        <p className="forgot-password-link"><Link href="/dat-lai-mat-khau">Quên mật khẩu?</Link></p>
         <div className="form-feedback" aria-live="polite" aria-atomic="true">
           {feedback && <p className={`feedback feedback-${feedback.type}`}><Icon name={feedback.type === 'success' ? 'check' : 'info'} size={19} />{feedback.message}</p>}
           {submitted && Object.keys(errors).length > 0 && <span className="sr-only">Vui lòng kiểm tra các trường có thông báo lỗi.</span>}

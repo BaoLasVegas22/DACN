@@ -172,7 +172,7 @@ Trang chủ `/` đã kết nối API lấy doanh nghiệp, việc làm, nhóm k�
 
 Các thao tác tìm kiếm từ trang chủ dẫn sang `/tim-viec-lam`. Trang tìm việc có bộ lọc kinh nghiệm, địa điểm, kỹ năng; sắp xếp mới nhất/lương cao; phân trang, xem chi tiết và lưu việc làm. Bộ lọc được lưu trong URL để tải lại hoặc chia sẻ; không cần thêm dữ liệu mẫu hay đổi schema để dùng trang này.
 
-**Phạm vi hiện tại:** trang chủ, đăng ký, xác thực email, đăng nhập và đăng xuất đã kết nối API. API đăng tin/quản lý doanh nghiệp, đăng nhập Google, quên mật khẩu và gửi lại email xác thực chưa được triển khai. Nút Google hiện chỉ có giao diện; xác thực email chưa tự đăng nhập tài khoản. Chưa có tài khoản quản trị viên/demo.
+**Phạm vi hiện tại:** trang chủ, đăng ký, xác thực email, gửi lại email xác thực, đăng nhập, hồ sơ ứng viên/CV, ứng tuyển, lịch phỏng vấn, hồ sơ công ty, tin tuyển dụng, gợi ý việc làm và quản trị đã kết nối API. Backend có tài khoản quản trị demo bật bằng `ADMIN_DEMO_ENABLED`; thông tin đăng nhập đọc từ `Backend/.env`. Đăng nhập Google và quên mật khẩu chưa được triển khai; xác thực email chưa tự đăng nhập tài khoản.
 
 ## 7. Kiểm thử và dừng dịch vụ
 

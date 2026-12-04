@@ -41,11 +41,17 @@ public class UserAccount {
         emailVerifiedAt = now;
     }
 
+    public void activate(Instant now) {
+        verifyEmail(now);
+    }
+    public void changePassword(String value) { passwordHash = value; }
+
     public String getId() { return id; }
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public AccountType getAccountType() { return accountType; }
     public AccountStatus getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
 }

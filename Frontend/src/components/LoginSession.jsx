@@ -28,7 +28,7 @@ export function LoginSession({ accountType, onAccountTypeChange }) {
     await queryClient.cancelQueries({ queryKey: sessionKey });
     queryClient.setQueryData(sessionKey, response.user);
     setLogoutError(null);
-    router.replace('/');
+    router.replace(response.user.accountType === 'employer' ? '/employer' : response.user.accountType === 'admin' ? '/admin' : '/');
   }
 
   async function handleLogout() {

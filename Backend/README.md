@@ -2,6 +2,39 @@
 
 Java 21, Spring Boot 4.1.3, Spring Security, Spring Data JPA, Flyway, MySQL 8.4, Redis 7.4/Spring Session và Mailpit. RustFS tương thích S3 có trong profile Docker `files`; luồng đăng ký hiện chưa nhận tệp.
 
+## Backend làm gì và code nằm ở đâu
+
+Backend cung cấp API cho frontend JobConnect: xác thực tài khoản, tìm việc, hồ sơ ứng viên, tuyển dụng, ứng tuyển, phỏng vấn và quản trị. Controller nhận HTTP; service xử lý nghiệp vụ; repository/entity làm việc với MySQL; DTO định nghĩa dữ liệu vào/ra.
+
+| Thư mục | Công dụng |
+| --- | --- |
+| `auth/` | Đăng ký, xác thực email, đăng nhập/đăng xuất, phiên người dùng, CSRF và đặt lại mật khẩu. |
+| `jobs/` | Danh mục việc làm công khai, tìm kiếm, lưu tin; hồ sơ công ty và quản lý tin của nhà tuyển dụng. |
+| `candidate/` | Hồ sơ ứng viên và quản lý CV: thêm liên kết, tải file, tải xuống, chọn mặc định, xóa. |
+| `applications/` | Ứng viên nộp/rút đơn; nhà tuyển dụng xem đơn và cập nhật trạng thái. |
+| `interviews/` | Tạo, xem, xác nhận/từ chối và hủy lịch phỏng vấn. |
+| `ai/` | Gợi ý việc và chấm mức khớp kỹ năng giữa hồ sơ với tin tuyển dụng. Hiện đây là so khớp kỹ năng theo luật, chưa gọi mô hình AI bên ngoài. |
+| `admin/` | Thống kê, quản lý/kích hoạt tài khoản, kiểm duyệt tin, lưu cấu hình và xem nhật ký. Hiện chưa có API khóa tài khoản. |
+| `common/` | Định dạng lỗi API và xử lý ngoại lệ dùng chung. |
+| `src/main/resources/db/migration/` | Các migration Flyway tạo/cập nhật schema MySQL. |
+| `tests/java/` | Kiểm thử tích hợp backend bằng MySQL, Redis và Mailpit trong Testcontainers. |
+
+### Các nhóm API đã có
+
+| Nhóm | Endpoint chính | Dùng để |
+| --- | --- | --- |
+| Xác thực | `/api/auth/csrf`, `/api/auth/register`, `/api/auth/verify-email`, `/api/auth/resend-verification`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password` | Tạo tài khoản, xác minh email, đăng nhập và quản lý phiên/mật khẩu. Các endpoint POST cần CSRF. |
+| Việc làm công khai | `/api/home`, `/api/jobs`, `/api/jobs/filters`, `/api/jobs/{id}` | Lấy dữ liệu trang chủ, tìm/lọc/sắp xếp/phân trang và xem chi tiết tin đang tuyển. |
+| Lưu việc | `/api/jobs/saved`, `/api/jobs/{id}/saved` | Ứng viên xem danh sách đã lưu, lưu hoặc bỏ lưu. |
+| Nhà tuyển dụng | `/api/employer/company`, `/api/employer/jobs` | Xem/cập nhật hồ sơ công ty và tạo, sửa, xóa, xem tin của chính nhà tuyển dụng. |
+| Ứng viên | `/api/candidate/profile`, `/api/candidate/cvs` | Đọc/cập nhật hồ sơ và quản lý CV của chính ứng viên. Có API tải CV lên và xuống. |
+| Ứng tuyển | `/api/applications`, `/api/applications/jobs/{jobId}`, `/api/applications/employer`, `/api/applications/{id}/status` | Nộp/xem/rút đơn; phía nhà tuyển dụng xem và đổi trạng thái đơn. |
+| Phỏng vấn | `/api/interviews` và `/api/interviews/{id}` | Xem lịch, mời phỏng vấn, phản hồi lời mời và hủy lịch theo vai trò. |
+| Gợi ý/sàng lọc | `/api/ai/recommendations`, `/api/ai/applications/{id}/screening` | Gợi ý việc và xem mức khớp kỹ năng cho đơn ứng tuyển thuộc nhà tuyển dụng. |
+| Quản trị | `/api/admin/users`, `/api/admin/moderation/jobs`, `/api/admin/reports`, `/api/admin/config`, `/api/admin/logs` | Xem người dùng/tin/báo cáo, kích hoạt tài khoản, duyệt/ẩn tin, lưu cấu hình và xem nhật ký. Chỉ admin được truy cập. |
+
+Các API có dữ liệu riêng tư kiểm tra vai trò và chủ sở hữu ở backend; frontend không thể tự cấp quyền bằng cách đổi dữ liệu gửi lên. Những thao tác tạo/sửa/xóa dùng phiên cookie và CSRF.
+
 ## Chạy bằng Docker Compose
 
 Từ thư mục dự án:
@@ -97,7 +130,7 @@ Frontend dùng trang `/tim-viec-lam` cho kết quả tìm kiếm, gồm bộ l�
 
 Các API lưu việc làm chỉ dành cho tài khoản ứng viên đã kích hoạt, dùng cookie phiên hiện có. PUT/DELETE phải gửi CSRF mới lấy từ `GET /api/auth/csrf`; frontend tự thực hiện bước này. Không nhận `userId` từ client: backend xác định người dùng từ phiên. Nhà tuyển dụng bị từ chối với HTTP `403`; chưa đăng nhập/hết phiên trả `401`. Không thể lưu tin nháp, tin hết hạn hoặc tin không tồn tại.
 
-Hiện chưa có API đăng tin/quản lý doanh nghiệp. Khi bổ sung dữ liệu thật, tin phải liên kết tới doanh nghiệp, có đủ thông tin bắt buộc và được xuất bản mới xuất hiện trên trang chủ. Không có seed/demo tự động. Các fixture kiểm thử chỉ chạy trong Testcontainers và được rollback, không thêm vào MySQL local.
+API hồ sơ công ty và quản lý tin tuyển dụng đã có tại `/api/employer/company` và `/api/employer/jobs`; chỉ chủ sở hữu đăng nhập mới được thao tác trên dữ liệu của mình. Tin nháp hoặc tin hết hạn không xuất hiện trong danh mục công khai. Không có seed việc làm mẫu tự động. Các fixture kiểm thử chỉ chạy trong Testcontainers và được rollback, không thêm vào MySQL local.
 
 ## Chạy frontend và thử toàn bộ luồng
 
@@ -194,7 +227,7 @@ Thành công trả `200`:
 
 - Email được trim và so sánh không phân biệt chữ hoa/thường; mật khẩu được giữ nguyên và kiểm tra qua `PasswordEncoder` hiện có.
 - Chỉ tài khoản đã xác thực email được đăng nhập. Đúng mật khẩu nhưng chưa xác thực trả `403 EMAIL_NOT_VERIFIED`. Sai mật khẩu, email không tồn tại hoặc chọn sai vai trò đều trả `401 INVALID_CREDENTIALS` với cùng thông báo chung.
-- Vai trò phải khớp quyền đọc từ database. Giao diện vẫn có lựa chọn `admin` theo mockup, nhưng database hiện chỉ có `candidate`/`employer`; lựa chọn admin không cấp quyền và không có tài khoản admin demo.
+- Vai trò phải khớp quyền đọc từ database. `admin` không thể đăng ký công khai; khi `ADMIN_DEMO_ENABLED=true`, backend tự tạo tài khoản quản trị demo từ các biến `ADMIN_DEMO_EMAIL`, `ADMIN_DEMO_PASSWORD` và `ADMIN_DEMO_NAME`.
 - Đăng nhập đổi mã phiên để chống session fixation, xóa CSRF cũ và lưu SecurityContext trong phiên Redis. Cookie `JOBCONNECT_SESSION` có `HttpOnly` và `SameSite=Lax`; thời gian chờ phiên là 30 phút không hoạt động.
 - Không trả JWT, mật khẩu hoặc password hash; thông tin xác thực được xóa khỏi đối tượng Authentication trước khi lưu phiên.
 
@@ -205,6 +238,12 @@ Gửi cookie phiên để nhận thông tin tài khoản hiện tại (`id`, `fu
 ### `POST /api/auth/logout`
 
 Lấy **CSRF mới** bằng `GET /api/auth/csrf` sau đăng nhập, rồi gửi POST cùng cookie và header CSRF. Thành công trả `200` với `{"message":"Đã đăng xuất."}`, hủy phiên Redis và xóa cookie. Thiếu/sai CSRF trả `403`; GET không thực hiện đăng xuất. Frontend tự lấy CSRF trước mỗi POST nên không cần lưu token ở trình duyệt.
+
+### Quên và đặt lại mật khẩu
+
+- `POST /api/auth/forgot-password` nhận `{ "email": "..." }`. Backend trả cùng một thông báo dù email có tồn tại hay không để tránh tiết lộ tài khoản. Với tài khoản đang hoạt động, backend gửi liên kết đặt lại có hạn 30 phút.
+- `POST /api/auth/reset-password` nhận `{ "token": "...", "password": "..." }`. Token chỉ dùng một lần; backend lưu hash token và cập nhật password hash khi token hợp lệ.
+- Email đặt lại hiện đưa token vào query string của trang `/dat-lai-mat-khau`. Trên môi trường thật cần bảo vệ token trong URL và cấu hình email/HTTPS phù hợp.
 
 ### Phản hồi lỗi
 
@@ -249,7 +288,8 @@ Frontend có kiểm thử service gọi API trong `Frontend/tests/auth-api.test.
 
 ## Phạm vi và giới hạn hiện tại
 
-- Đã có tạo tài khoản, xác thực email, đăng nhập, xem tài khoản hiện tại và đăng xuất. Google OAuth, đổi/quên mật khẩu và gửi lại liên kết xác thực chưa được triển khai. Không tự tạo phiên đăng nhập sau đăng ký hoặc xác thực.
+- Đã có tạo tài khoản, xác thực email, gửi lại liên kết, đăng nhập, quên/đặt lại mật khẩu, hồ sơ ứng viên/CV, ứng tuyển, lịch phỏng vấn, hồ sơ công ty, tin tuyển dụng và API quản trị. Google OAuth chưa được triển khai. CV tải lên được lưu cục bộ trong `CV_STORAGE_DIR`; RustFS hiện chỉ là dịch vụ tùy chọn, chưa được tích hợp vào luồng CV.
+- Gợi ý việc làm và sàng lọc CV hiện so khớp kỹ năng bằng luật đơn giản; chưa kết nối mô hình AI. Admin có thể kích hoạt tài khoản và duyệt/ẩn tin, nhưng chưa có API khóa tài khoản. Cấu hình mặc định bật admin demo với thông tin đăng nhập trong `application.yml`; Compose hiện chưa truyền các biến `ADMIN_DEMO_*` vào container. Không triển khai cấu hình này ra môi trường dùng chung/production trước khi thay bằng secrets riêng hoặc tắt admin demo.
 - `UserDetailsService` đánh dấu tài khoản chờ xác thực là disabled; đăng nhập chỉ báo chưa xác thực sau khi mật khẩu đã được kiểm tra đúng.
 - Mailpit chỉ dùng kiểm tra email trên máy cá nhân, không chuyển thư ra Internet.
 - SMTP được gửi trong transaction để rollback khi gửi lỗi. Chưa có outbox/retry cho trường hợp SMTP nhận thư nhưng commit database thất bại; cần xử lý trước triển khai production.

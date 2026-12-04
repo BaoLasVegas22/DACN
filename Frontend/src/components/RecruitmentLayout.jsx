@@ -9,6 +9,9 @@ export function RecruitmentHeader({ session, active = 'home' }) {
       <nav className="home-nav" aria-label="Điều hướng chính">
         <Link href="/" aria-current={active === 'home' ? 'page' : undefined}>Trang chủ</Link>
         <Link href="/tim-viec-lam" aria-current={active === 'jobs' ? 'page' : undefined}>Tìm việc làm</Link>
+        <Link href="/goi-y-viec-lam" aria-current={active === 'recommendations' ? 'page' : undefined}>Gợi ý việc làm</Link>
+        <Link href="/applications" aria-current={active === 'applications' ? 'page' : undefined}>Đơn ứng tuyển</Link>
+        <Link href="/ho-so-ung-vien" aria-current={active === 'profile' ? 'page' : undefined}>Hồ sơ</Link>
         <Link href="/#doanh-nghiep">Doanh nghiệp</Link>
       </nav>
       <div className="home-account" aria-live="polite">

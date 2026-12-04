@@ -48,8 +48,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers
 class RegistrationApiTest {
     @Container static final MySQLContainer mysql = new MySQLContainer(DockerImageName.parse("mysql:8.4"));
-    @Container static final GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
-    @Container static final GenericContainer<?> mailpit = new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.32.0")).withExposedPorts(1025, 8025);
+    @Container @SuppressWarnings("resource") static final GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
+    @Container @SuppressWarnings("resource") static final GenericContainer<?> mailpit = new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.32.0")).withExposedPorts(1025, 8025);
 
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> mysql.getJdbcUrl()
@@ -85,7 +85,7 @@ class RegistrationApiTest {
         String cookiePair = setCookie.substring(0, setCookie.indexOf(';'));
         int separator = cookiePair.indexOf('=');
         return new CsrfSession(new Cookie(cookiePair.substring(0, separator), cookiePair.substring(separator + 1)),
-                body.get("token").asText(), body.get("headerName").asText());
+                body.get("token").asString(), body.get("headerName").asString());
     }
 
     private String email() { return "user-" + UUID.randomUUID() + "@example.com"; }
@@ -277,8 +277,8 @@ class RegistrationApiTest {
         var result = login(anonymous, " " + email.toUpperCase(Locale.ROOT) + " ", PASSWORD, "candidate");
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         var body = mapper.readTree(result.getResponse().getContentAsString());
-        assertThat(body.get("user").get("email").asText()).isEqualTo(email);
-        assertThat(body.get("user").get("accountType").asText()).isEqualTo("candidate");
+        assertThat(body.get("user").get("email").asString()).isEqualTo(email);
+        assertThat(body.get("user").get("accountType").asString()).isEqualTo("candidate");
         assertThat(result.getResponse().getContentAsString()).doesNotContain(PASSWORD, "passwordHash", "token");
         var authenticated = sessionCookie(result);
         assertThat(authenticated.getValue()).isNotEqualTo(anonymous.cookie().getValue());
@@ -378,11 +378,11 @@ class RegistrationApiTest {
         mvc.perform(get("/api/auth/logout").cookie(authenticated)).andExpect(status().isForbidden());
         mvc.perform(get("/api/auth/me").cookie(authenticated)).andExpect(status().isOk());
         mvc.perform(post("/api/auth/logout").cookie(authenticated)
-                        .header(fresh.get("headerName").asText(), fresh.get("token").asText()))
+                        .header(fresh.get("headerName").asString(), fresh.get("token").asString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.message").value("Đã đăng xuất."))
                 .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
         mvc.perform(get("/api/auth/me").cookie(authenticated)).andExpect(status().isUnauthorized());
-        assertThat(login(csrf(), mapper.readTree(loggedIn.getResponse().getContentAsString()).get("user").get("email").asText(),
+        assertThat(login(csrf(), mapper.readTree(loggedIn.getResponse().getContentAsString()).get("user").get("email").asString(),
                 PASSWORD, "candidate").getResponse().getStatus()).isEqualTo(200);
     }
 

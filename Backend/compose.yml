@@ -55,6 +55,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:3000}
       MAIL_FROM: ${MAIL_FROM:-no-reply@jobconnect.local}
       VERIFICATION_TTL: ${VERIFICATION_TTL:-24h}
+      CV_STORAGE_DIR: ${CV_STORAGE_DIR:-/app/data/cvs}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8081}:8081"
@@ -65,6 +66,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+    volumes:
+      - cv-data:/app/data
 
   rustfs:
     image: rustfs/rustfs:1.0.3
@@ -86,3 +89,4 @@ volumes:
   mysql-data:
   redis-data:
   rustfs-data:
+  cv-data:
