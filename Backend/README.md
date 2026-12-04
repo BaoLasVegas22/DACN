@@ -13,7 +13,7 @@ Backend cung cấp API cho frontend JobConnect: xác thực tài khoản, tìm v
 | `candidate/` | Hồ sơ ứng viên và quản lý CV: thêm liên kết, tải file, tải xuống, chọn mặc định, xóa. |
 | `applications/` | Ứng viên nộp/rút đơn; nhà tuyển dụng xem đơn và cập nhật trạng thái. |
 | `interviews/` | Tạo, xem, xác nhận/từ chối và hủy lịch phỏng vấn. |
-| `ai/` | Gợi ý việc và chấm mức khớp kỹ năng giữa hồ sơ với tin tuyển dụng. Hiện đây là so khớp kỹ năng theo luật, chưa gọi mô hình AI bên ngoài. |
+| `ai/` | Gợi ý việc và sàng lọc CV hiện so khớp kỹ năng theo luật; JobBot chỉnh CV dùng OpenAI khi có cấu hình API key. |
 | `admin/` | Thống kê, quản lý/kích hoạt tài khoản, kiểm duyệt tin, lưu cấu hình và xem nhật ký. Hiện chưa có API khóa tài khoản. |
 | `common/` | Định dạng lỗi API và xử lý ngoại lệ dùng chung. |
 | `src/main/resources/db/migration/` | Các migration Flyway tạo/cập nhật schema MySQL. |
@@ -31,9 +31,29 @@ Backend cung cấp API cho frontend JobConnect: xác thực tài khoản, tìm v
 | Ứng tuyển | `/api/applications`, `/api/applications/jobs/{jobId}`, `/api/applications/employer`, `/api/applications/{id}/status` | Nộp/xem/rút đơn; phía nhà tuyển dụng xem và đổi trạng thái đơn. |
 | Phỏng vấn | `/api/interviews` và `/api/interviews/{id}` | Xem lịch, mời phỏng vấn, phản hồi lời mời và hủy lịch theo vai trò. |
 | Gợi ý/sàng lọc | `/api/ai/recommendations`, `/api/ai/applications/{id}/screening` | Gợi ý việc và xem mức khớp kỹ năng cho đơn ứng tuyển thuộc nhà tuyển dụng. |
+| Trợ lý CV | `POST /api/ai/cv-assistant` | Ứng viên gửi nội dung CV và yêu cầu công việc để nhận bản viết lại đề xuất; không tự lưu CV. Cần cấu hình `OPENAI_API_KEY`. |
 | Quản trị | `/api/admin/users`, `/api/admin/moderation/jobs`, `/api/admin/reports`, `/api/admin/config`, `/api/admin/logs` | Xem người dùng/tin/báo cáo, kích hoạt tài khoản, duyệt/ẩn tin, lưu cấu hình và xem nhật ký. Chỉ admin được truy cập. |
 
 Các API có dữ liệu riêng tư kiểm tra vai trò và chủ sở hữu ở backend; frontend không thể tự cấp quyền bằng cách đổi dữ liệu gửi lên. Những thao tác tạo/sửa/xóa dùng phiên cookie và CSRF.
+
+### JobBot hỗ trợ chỉnh CV
+
+Widget JobBot xuất hiện cố định ở góc dưới bên phải trang chủ. Ứng viên đăng nhập có thể chọn tin đang hiển thị hoặc dán yêu cầu công việc, sau đó dán CV để nhận bản đề xuất chỉnh câu chữ. Kết quả chỉ là bản nháp trong trình duyệt; ứng viên có thể sửa/sao chép và cần tự kiểm tra tính chính xác trước khi sử dụng. Backend chỉ cho tài khoản ứng viên gọi API, giới hạn mỗi phần đầu vào 12.000 ký tự và không lưu nội dung CV gửi lên.
+
+Tính năng dùng OpenAI Responses API. Để bật khi chạy Docker:
+
+1. Tạo API key trong [OpenAI Platform](https://platform.openai.com/overview).
+2. Thêm key và model tùy chọn vào `Backend/.env`:
+
+   ```dotenv
+   OPENAI_API_KEY=your_api_key
+   OPENAI_MODEL=gpt-6-luna
+   ```
+
+3. Chạy `docker compose up -d --build backend` trong thư mục `Backend`.
+4. Đăng nhập bằng tài khoản ứng viên và mở JobBot ở góc dưới bên phải trang chủ.
+
+Không đặt API key trong frontend hoặc commit key lên GitHub. Nội dung CV và tin tuyển dụng chỉ được gửi tới OpenAI khi ứng viên bấm **Tạo đề xuất chỉnh CV**; thao tác này có thể phát sinh phí API. Không có key, widget vẫn hiện nhưng API trả `AI_NOT_CONFIGURED`.
 
 ## Chạy bằng Docker Compose
 

@@ -108,6 +108,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/api/candidate/**").hasRole("CANDIDATE")
                 .requestMatchers(HttpMethod.GET, "/api/ai/recommendations").hasRole("CANDIDATE")
                 .requestMatchers(HttpMethod.GET, "/api/ai/applications/*/screening").hasRole("EMPLOYER")
+                .requestMatchers(HttpMethod.POST, "/api/ai/cv-assistant").hasRole("CANDIDATE")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/home", "/api/jobs", "/api/jobs/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/verify-email", "/api/auth/login", "/api/auth/resend-verification", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()

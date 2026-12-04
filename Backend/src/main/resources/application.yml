@@ -55,3 +55,6 @@ app:
     email: ${ADMIN_DEMO_EMAIL:admin@jobconnect.local}
     password: ${ADMIN_DEMO_PASSWORD:Admin@123456!}
     full-name: ${ADMIN_DEMO_NAME:Quản trị hệ thống}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-6-luna}
