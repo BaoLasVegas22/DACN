@@ -61,7 +61,10 @@ services:
       AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-0}
       AI_DAILY_REQUESTS_PER_USER: ${AI_DAILY_REQUESTS_PER_USER:-10}
       VERIFICATION_TTL: ${VERIFICATION_TTL:-24h}
+      CV_STORAGE_DIR: ${CV_STORAGE_DIR:-/app/data/cvs}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8081}:8081"
     depends_on:
@@ -71,6 +74,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+    volumes:
+      - cv-data:/app/data
 
   rustfs:
     image: rustfs/rustfs:1.0.3
@@ -92,3 +97,4 @@ volumes:
   mysql-data:
   redis-data:
   rustfs-data:
+  cv-data:

@@ -40,6 +40,7 @@ class AiBudgetTest {
  @TestConfiguration static class LocalProvider {@Bean @Primary DeepSeekClient localClient(AiProperties props,ObjectMapper json){return new DeepSeekClient(props,json,URI.create("http://127.0.0.1:"+provider.getAddress().getPort()+"/chat/completions"),Duration.ofSeconds(2));}}
  @AfterAll static void stopProvider(){provider.stop(0);}
  @Container static final MySQLContainer mysql=new MySQLContainer(DockerImageName.parse("mysql:8.4"));
+ @SuppressWarnings("resource") // Testcontainers closes this field after the test class.
  @Container static final GenericContainer<?> redis=new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
  @DynamicPropertySource static void properties(DynamicPropertyRegistry r){r.add("spring.datasource.url",()->mysql.getJdbcUrl()+"?connectionTimeZone=UTC");r.add("spring.datasource.username",mysql::getUsername);r.add("spring.datasource.password",mysql::getPassword);r.add("spring.data.redis.host",redis::getHost);r.add("spring.data.redis.port",()->redis.getMappedPort(6379));r.add("spring.data.redis.password",()->"");}
  @Autowired AiBudgetService budget;@Autowired JdbcTemplate jdbc;@Autowired UserAccountRepository users;@Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired com.jobconnect.recruitment.repository.RecruitmentRepository db;

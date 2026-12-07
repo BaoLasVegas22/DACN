@@ -66,6 +66,16 @@ export async function verifyEmail(token) {
   return response.data;
 }
 
+export async function resendVerification(email) {
+  const value = z.string().email().max(254).safeParse(email.trim());
+  if (!value.success) throw new AuthApiError('Địa chỉ email không đúng định dạng.', 'INVALID_EMAIL');
+  const response = messageResponseSchema.safeParse(await requestWithCsrf('/api/auth/resend-verification', { email: value.data }));
+  if (!response.success) throw new AuthApiError('Phản hồi gửi lại email không hợp lệ.', 'INVALID_RESPONSE');
+  return response.data;
+}
+export async function forgotPassword(email) { const value = z.string().email().max(254).safeParse(email.trim()); if (!value.success) throw new AuthApiError('Địa chỉ email không đúng định dạng.', 'INVALID_EMAIL'); return messageResponseSchema.parse(await requestWithCsrf('/api/auth/forgot-password', { email: value.data })); }
+export async function resetPassword(token, password) { const value = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: z.string().min(6).max(1024) }).parse({ token, password }); return messageResponseSchema.parse(await requestWithCsrf('/api/auth/reset-password', value)); }
+
 export async function loginAccount(payload) {
   const fields = loginSchema.parse(payload);
   const response = loginResponseSchema.safeParse(await requestWithCsrf('/api/auth/login', fields));

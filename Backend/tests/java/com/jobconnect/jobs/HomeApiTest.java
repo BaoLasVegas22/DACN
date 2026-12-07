@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class HomeApiTest {
     @Container static final MySQLContainer mysql = new MySQLContainer(DockerImageName.parse("mysql:8.4"));
-    @Container static final GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
+    @Container @SuppressWarnings("resource") static final GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
 
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> mysql.getJdbcUrl()
@@ -66,7 +66,7 @@ class HomeApiTest {
         if (cookie != null) request.cookie(cookie);
         var response = mvc.perform(request).andExpect(status().isOk()).andReturn();
         var body = mapper.readTree(response.getResponse().getContentAsString());
-        return new Session(cookie == null ? responseCookie(response) : cookie, body.get("token").asText(), body.get("headerName").asText());
+        return new Session(cookie == null ? responseCookie(response) : cookie, body.get("token").asString(), body.get("headerName").asString());
     }
 
     private Session login(String email, String role) throws Exception {

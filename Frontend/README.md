@@ -24,10 +24,11 @@ Trang `/` dựa trên `../Mockups/trang-chu.html`, gồm hero tìm kiếm, doanh
 - Ô tìm kiếm, nút xem tất cả, doanh nghiệp và nhóm kỹ năng dẫn đến trang `/tim-viec-lam` với bộ lọc trong URL. Các liên kết tìm kiếm cũ ở trang chủ vẫn đọc được.
 - Chi tiết mở trong hộp thoại từ API `/api/jobs/{id}`, hỗ trợ đóng bằng Escape và nút đóng. URL có `job=<id>` để mở lại đúng tin.
 - Nút lưu gọi PUT/DELETE có CSRF và cookie phiên; danh sách lưu lấy từ backend theo từng tài khoản. Khách được dẫn tới đăng nhập; chỉ ứng viên có quyền lưu việc làm.
+- JobBot **AI chỉnh CV** luôn hiển thị ở góc dưới bên phải trang chủ. Ứng viên đăng nhập có thể chọn tin tuyển dụng hoặc dán yêu cầu, dán nội dung CV để nhận bản đề xuất chỉnh câu chữ; kết quả có thể sửa/sao chép và không tự lưu. Backend cần cấu hình `OPENAI_API_KEY`; khi bấm tạo đề xuất, nội dung được gửi tới OpenAI.
 - Header đọc phiên hiện tại và liên kết tới tài khoản đã đăng nhập. Logo trên trang xác thực cũng dẫn về trang chủ.
 - `home.css` chứa kiểu giao diện riêng; `Brand.jsx` và `CareerIllustration.jsx` dùng chung với các trang xác thực.
 
-Dữ liệu thật phải được bổ sung ở backend; API đăng tin/quản lý doanh nghiệp chưa được triển khai. Chi tiết và dữ liệu kiểm thử xem [Backend/README.md](../Backend/README.md#api-trang-chủ-và-việc-làm).
+Backend đã có API hồ sơ công ty và quản lý tin tuyển dụng cho nhà tuyển dụng. Chi tiết API, cách bật JobBot và dữ liệu kiểm thử xem [Backend/README.md](../Backend/README.md#backend-làm-gì-và-code-nằm-ở-đâu).
 
 ## Trang tìm việc làm
 

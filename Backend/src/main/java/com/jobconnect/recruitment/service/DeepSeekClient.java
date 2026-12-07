@@ -31,9 +31,9 @@ public class DeepSeekClient {
    if(response.body().length()>100000)throw invalid();
    var root=json.readTree(response.body());var choice=root.path("choices").path(0);var content=choice.path("message").path("content");
    var input=root.path("usage").path("prompt_tokens");var output=root.path("usage").path("completion_tokens");
-   if(!choice.path("finish_reason").asText().equals("stop")||!content.isString()||content.asText().isBlank()||!input.isIntegralNumber()||!output.isIntegralNumber())throw invalid();
+   if(!choice.path("finish_reason").stringValue().equals("stop")||!content.isString()||content.stringValue().isBlank()||!input.isIntegralNumber()||!output.isIntegralNumber())throw invalid();
    if(!input.canConvertToInt()||!output.canConvertToInt()||input.asLong()<0||input.asLong()>inputBound(system,payload)||output.asLong()<0||output.asLong()>outputLimit)throw invalid();
-   return new Completion(content.asText(),input.asInt(),output.asInt());
+   return new Completion(content.stringValue(),input.asInt(),output.asInt());
   }catch(java.net.http.HttpTimeoutException e){throw new ApiException(HttpStatus.GATEWAY_TIMEOUT,"AI_TIMEOUT","AI phản hồi quá chậm. Chưa có kết quả; bạn có thể thử lại sau.");}
   catch(InterruptedException e){Thread.currentThread().interrupt();throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"AI_INTERRUPTED","Yêu cầu AI đã bị gián đoạn.");}
   catch(java.io.IOException e){throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"AI_CONNECTION_FAILED","Chưa kết nối được AI. Vui lòng thử lại sau.");}

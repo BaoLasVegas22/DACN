@@ -93,6 +93,19 @@ public class RegistrationService {
         token.consume(now);
     }
 
+    @Transactional
+    public void resendVerification(String rawEmail) {
+        String email = rawEmail.trim().toLowerCase(Locale.ROOT);
+        var user = users.findByEmail(email).orElse(null);
+        if (user == null || user.getStatus() != AccountStatus.PENDING_VERIFICATION) return;
+
+        var now = clock.instant();
+        String rawToken = tokenService.generate();
+        tokens.saveAndFlush(new EmailVerificationToken(user, tokenService.hash(rawToken),
+                now.plus(properties.verificationTtl())));
+        mailService.send(user, rawToken);
+    }
+
     private ApiException duplicateEmail() {
         return new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_REGISTERED", "Email này đã được đăng ký.",
                 Map.of("email", "Email này đã được đăng ký. Vui lòng dùng email khác."));

@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc @Testcontainers @Transactional
 class RecruitmentApiTest {
  @Container static final MySQLContainer mysql=new MySQLContainer(DockerImageName.parse("mysql:8.4"));
+ @SuppressWarnings("resource") // Testcontainers closes this field after the test class.
  @Container static final GenericContainer<?> redis=new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
  @DynamicPropertySource static void properties(DynamicPropertyRegistry r){
   r.add("spring.datasource.url",()->mysql.getJdbcUrl()+"?connectionTimeZone=UTC");r.add("spring.datasource.username",mysql::getUsername);r.add("spring.datasource.password",mysql::getPassword);
@@ -255,7 +256,7 @@ class RecruitmentApiTest {
   account("moderator@example.test",AccountType.EMPLOYER);String owner=account("employer@example.test",AccountType.EMPLOYER);job(owner,false);
   mvc.perform(get("/api/recruitment/admin/catalog").with(user("employer@example.test"))).andExpect(status().isForbidden());
   var created=mvc.perform(post("/api/recruitment/admin/catalog").with(user("moderator@example.test")).with(csrf()).contentType("application/json").content("{\"type\":\"category\",\"name\":\"Dịch vụ khách hàng\"}")).andExpect(status().isCreated()).andReturn();
-  String code=mapper.readTree(created.getResponse().getContentAsString()).get("code").asText();
+  String code=mapper.readTree(created.getResponse().getContentAsString()).get("code").stringValue();
   mvc.perform(post("/api/recruitment/admin/catalog").with(user("moderator@example.test")).with(csrf()).contentType("application/json").content("{\"type\":\"category\",\"name\":\"dịch vụ khách hàng\"}")).andExpect(status().isConflict());
   mvc.perform(patch("/api/recruitment/admin/catalog/category/"+code).with(user("moderator@example.test")).with(csrf()).contentType("application/json").content("{\"enabled\":false}")).andExpect(status().isOk());
   assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM job_categories WHERE code=?",Integer.class,code)).isEqualTo(1);

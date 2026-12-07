@@ -28,7 +28,7 @@ export function LoginSession({ accountType, onAccountTypeChange }) {
     justSignedIn.current = true;
     queryClient.clear();
     queryClient.setQueryData(sessionKey, response.user);
-    router.replace('/');
+    router.replace(response.user.accountType === 'employer' ? '/nha-tuyen-dung' : response.user.accountType === 'admin' ? '/quan-tri' : '/');
   }
 
   if (session.isPending || session.data) {

@@ -22,7 +22,7 @@ class DeepSeekClientTest {
  @Test void sendsServerAuthenticatedJsonModeWithoutToolsOrThinkingAndReadsUsage(){
   var result=client.complete("Return JSON only.","{\"skills\":[\"Marketing\"]}",500);
   assertThat(result.content()).contains("Xin chào");assertThat(result.promptTokens()).isEqualTo(20);assertThat(result.completionTokens()).isEqualTo(10);
-  var request=new ObjectMapper().readTree(body.get());assertThat(request.get("response_format").get("type").asText()).isEqualTo("json_object");assertThat(request.get("thinking").get("type").asText()).isEqualTo("disabled");assertThat(request.has("tools")).isFalse();assertThat(request.get("max_tokens").asInt()).isEqualTo(500);
+  var request=new ObjectMapper().readTree(body.get());assertThat(request.get("response_format").get("type").stringValue()).isEqualTo("json_object");assertThat(request.get("thinking").get("type").stringValue()).isEqualTo("disabled");assertThat(request.has("tools")).isFalse();assertThat(request.get("max_tokens").asInt()).isEqualTo(500);
  }
  @Test void rejectsBlankTruncatedAndInvalidProviderResponsesWithoutFakeResults(){
   for(String invalid:new String[]{"{}","{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"{}\"}}]}","{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"   \"}}]}","not json"}){reply.set(invalid);assertThatThrownBy(()->client.complete("JSON","{}",500)).isInstanceOf(ApiException.class);}

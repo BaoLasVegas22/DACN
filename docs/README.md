@@ -79,6 +79,21 @@ docker compose up -d --build
 
 Script tạo `Backend/.env` với mật khẩu ngẫu nhiên, chỉ dùng trên máy cá nhân và giữ nguyên file nếu đã tồn tại. Không cần chép mật khẩu mẫu hoặc cài MySQL, Redis, Mailpit riêng. Lần chạy đầu Docker sẽ tải image và build backend nên có thể mất vài phút.
 
+### Bật JobBot chỉnh CV bằng AI
+
+1. Tạo API key trong [OpenAI Platform](https://platform.openai.com/overview).
+2. Mở `Backend/.env` vừa được tạo và thêm:
+
+   ```dotenv
+   OPENAI_API_KEY=your_api_key
+   OPENAI_MODEL=gpt-6-luna
+   ```
+
+3. Trong thư mục `Backend`, chạy `docker compose up -d --build backend`.
+4. Đăng nhập ứng dụng bằng tài khoản ứng viên; nút **JobBot · AI chỉnh CV** nằm ở góc dưới bên phải trang chủ.
+
+API key chỉ được backend sử dụng. Không đưa key vào frontend hoặc commit lên GitHub. Khi ứng viên bấm tạo đề xuất, nội dung CV và yêu cầu công việc sẽ được gửi tới OpenAI; thao tác có thể phát sinh phí API. Nếu chưa cấu hình key, widget vẫn hiện nhưng chưa thể tạo đề xuất.
+
 Không commit `.env` hoặc đưa thông tin đăng nhập backend vào frontend. Xem các biến cấu hình có sẵn trong [Backend/.env.example](Backend/.env.example).
 
 Kiểm tra trạng thái và log, vẫn trong thư mục `Backend`:
@@ -176,7 +191,7 @@ Trang chủ `/` đã kết nối API lấy doanh nghiệp, việc làm, nhóm k�
 
 Các thao tác tìm kiếm từ trang chủ dẫn sang `/tim-viec-lam`. Trang tìm việc có bộ lọc kinh nghiệm, địa điểm, kỹ năng; sắp xếp mới nhất/lương cao; phân trang, xem chi tiết và lưu việc làm. Bộ lọc được lưu trong URL để tải lại hoặc chia sẻ; không cần thêm dữ liệu mẫu hay đổi schema để dùng trang này.
 
-**Phạm vi hiện tại:** trang chủ, đăng ký, xác thực email, đăng nhập và đăng xuất đã kết nối API. API đăng tin/quản lý doanh nghiệp, đăng nhập Google, quên mật khẩu và gửi lại email xác thực chưa được triển khai. Nút Google hiện chỉ có giao diện; xác thực email chưa tự đăng nhập tài khoản. Chưa có tài khoản quản trị viên/demo.
+**Phạm vi hiện tại:** trang chủ, đăng ký, xác thực email, gửi lại email xác thực, đăng nhập, quên/đặt lại mật khẩu, hồ sơ ứng viên/CV, ứng tuyển, lịch phỏng vấn, hồ sơ công ty, tin tuyển dụng, gợi ý việc làm và quản trị đã kết nối API. JobBot trên trang chủ hỗ trợ viết lại CV theo yêu cầu công việc qua OpenAI Responses API khi đã cấu hình `OPENAI_API_KEY`; AI không tự lưu nội dung và ứng viên cần duyệt bản đề xuất. Đăng nhập Google chưa được triển khai; xác thực email chưa tự đăng nhập tài khoản.
 
 ## 7. Kiểm thử và dừng dịch vụ
 

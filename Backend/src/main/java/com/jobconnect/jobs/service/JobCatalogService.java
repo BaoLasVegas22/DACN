@@ -97,7 +97,7 @@ public class JobCatalogService {
 
     public JobResponse.Detail detail(Long id) {
         var job = requireActive(id);
-        return new JobResponse.Detail(summary(job), job.getDescription(), job.getRequirements(), job.getBenefits());
+        return new JobResponse.Detail(summary(job), job.getDescription(), job.getRequirements(), job.getBenefits(), job.isPublished());
     }
 
     public Map<String,Object> companyDetail(long id) {

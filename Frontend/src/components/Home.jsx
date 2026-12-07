@@ -11,6 +11,7 @@ import { JobSearchForm } from './JobSearchForm';
 import { CompanyLogo, JobCard } from './JobCard';
 import { Icon } from './Icon';
 import { JobDetailDialog } from './JobDetailDialog';
+import { CvAssistant } from './CvAssistant';
 
 function RetryMessage({ error, onRetry }) {
   return <div className="home-empty home-error" role="alert"><Icon name="info" size={28} />
@@ -159,6 +160,7 @@ export function Home({ search = {} }) {
       </div>
     </main>
     <RecruitmentFooter />
+    <CvAssistant account={session.data} jobs={jobs || []} />
     {Number.isSafeInteger(detailId) && detailId > 0 && <JobDetailDialog key={detailId} id={detailId} onClose={closeJob}
       onSave={toggleSaved} saved={Boolean(bookmarks.data?.includes(detailId))} saving={saving} />}
   </div>;

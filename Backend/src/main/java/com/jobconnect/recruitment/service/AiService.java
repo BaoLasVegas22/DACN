@@ -11,6 +11,7 @@ import java.util.*;
 import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.*;
 
 @Service
@@ -39,14 +40,15 @@ public class AiService {
    JsonNode root=json.readTree(completion.content());if(!root.isObject())throw invalid();var result=validate.apply(root);access.account(user.getEmail());return new Response(id,properties.model(),Instant.now().toString(),result);
   }catch(RuntimeException e){budget.failed(id);if(e instanceof tools.jackson.core.JacksonException)throw invalid();throw e;}
  }
- private String text(JsonNode root,String field,int limit){var node=root.path(field);if(!node.isString()||node.asText().isBlank()||node.asText().length()>limit)throw invalid();return node.asText().trim();}
+ private String text(JsonNode root,String field,int limit){var node=root.path(field);if(!node.isString()||node.stringValue().isBlank()||node.stringValue().length()>limit)throw invalid();return node.stringValue().trim();}
  private long positive(JsonNode root,String field){var node=root.path(field);if(!node.isIntegralNumber()||!node.canConvertToLong()||node.asLong()<1)throw invalid();return node.asLong();}
  private Object score(JsonNode root){var node=root.path("score");if(node.isNull())return null;if(!node.isIntegralNumber()||!node.canConvertToInt()||node.asInt()<0||node.asInt()>100)throw invalid();return node.asInt();}
- private List<String> strings(JsonNode root,String field,int size,int length){var node=root.path(field);if(!node.isArray()||node.size()>size)throw invalid();var values=new ArrayList<String>();for(var entry:node){if(!entry.isString()||entry.asText().isBlank()||entry.asText().length()>length)throw invalid();values.add(entry.asText().trim());}return values;}
- @SuppressWarnings("unchecked") private CvText.Content candidateContent(UserAccount user,Long id){
+ private List<String> strings(JsonNode root,String field,int size,int length){var node=root.path(field);if(!node.isArray()||node.size()>size)throw invalid();var values=new ArrayList<String>();for(var entry:node){if(!entry.isString()||entry.stringValue().isBlank()||entry.stringValue().length()>length)throw invalid();values.add(entry.stringValue().trim());}return values;}
+ private List<String> stringList(Object value){if(!(value instanceof List<?> values))return List.of();return values.stream().filter(String.class::isInstance).map(String.class::cast).toList();}
+ private CvText.Content candidateContent(UserAccount user,Long id){
   var resume=id==null?db.find("SELECT payload,pdf FROM resumes WHERE user_id=? AND is_default=TRUE",user.getId()):db.find("SELECT payload,pdf FROM resumes WHERE user_id=? AND id=?",user.getId(),id);
   if(id!=null&&resume.isEmpty())throw missing();
-  if(resume.isPresent())return CvText.read(json.readValue((String)resume.get().get("payload"),Map.class),(byte[])resume.get().get("pdf"));
+  if(resume.isPresent())return CvText.read(json.readValue((String)resume.get().get("payload"), new TypeReference<Map<String,Object>>() {}),(byte[])resume.get().get("pdf"));
   var profile=db.find("SELECT title,summary,skills FROM candidate_profiles WHERE user_id=?",user.getId()).orElse(Map.of());
   boolean hasContent=profile.values().stream().anyMatch(value->value instanceof String s&&!s.isBlank());return hasContent?CvText.read(profile,null):new CvText.Content("", "none");
  }
@@ -82,11 +84,15 @@ public class AiService {
   if(rows.size()!=ids.size())throw missing();
   for(var row:rows){if(!Boolean.TRUE.equals(row.get("ai_consent"))&&!(row.get("ai_consent") instanceof Number n&&n.intValue()!=0))throw new ApiException(HttpStatus.FORBIDDEN,"AI_CONSENT_REQUIRED","Một hồ sơ chưa cho phép phân tích bằng DeepSeek hoặc đã thu hồi quyền.");if(!List.of("submitted","reviewing","shortlisted").contains(row.get("status")))throw new ApiException(HttpStatus.BAD_REQUEST,"AI_APPLICATION_CLOSED","Chỉ phân tích các hồ sơ đang trong quá trình tuyển dụng.");if(row.get("resume_snapshot")==null)throw new ApiException(HttpStatus.BAD_REQUEST,"AI_CV_REQUIRED","Hồ sơ cần có CV đính kèm để phân tích.");}return rows;
  }
- @SuppressWarnings("unchecked") private Map<Long,CvText.Content> content(List<Map<String,Object>> rows){var result=new LinkedHashMap<Long,CvText.Content>();for(var row:rows)result.put(((Number)row.get("id")).longValue(),CvText.read(json.readValue((String)row.get("resume_snapshot"),Map.class),(byte[])row.get("pdf_snapshot")));return result;}
+ private Map<Long,CvText.Content> content(List<Map<String,Object>> rows){var result=new LinkedHashMap<Long,CvText.Content>();for(var row:rows)result.put(((Number)row.get("id")).longValue(),CvText.read(json.readValue((String)row.get("resume_snapshot"), new TypeReference<Map<String,Object>>() {}),(byte[])row.get("pdf_snapshot")));return result;}
  private List<Map<String,Object>> cvContext(Map<Long,CvText.Content> texts){return texts.entrySet().stream().map(entry->Map.<String,Object>of("applicationId",entry.getKey(),"content",entry.getValue().text())).toList();}
  public Response screening(String email,Screening request){
   var user=access.role(email,AccountType.EMPLOYER);available();var job=ownedJob(email,request.jobId());var rows=applications(email,request.jobId(),request.applicationIds());var texts=content(rows);
-  var criteria=new LinkedHashMap<String,Object>(job);if(request.skills()!=null)criteria.put("skills",request.skills().stream().map(String::trim).distinct().toList());if(request.experienceYears()!=null)criteria.put("experienceYears",request.experienceYears());criteria.put("skillWeight",request.skillWeight()==null?budget.settings().get("skillWeight"):request.skillWeight());
+  var criteria=new LinkedHashMap<String,Object>(job);
+  List<String> skills=request.skills()!=null?request.skills().stream().map(String::trim).distinct().toList():stringList(job.get("skills"));
+  criteria.put("skills",skills);
+  if(request.experienceYears()!=null)criteria.put("experienceYears",request.experienceYears());
+  criteria.put("skillWeight",request.skillWeight()==null?budget.settings().get("skillWeight"):request.skillWeight());
   String instruction="""
    Đánh giá các CV theo criteria, phân bổ mức quan trọng theo skillWeight (phần trăm kỹ năng), phần còn lại cho kinh nghiệm. Không suy ra số năm nếu không có bằng chứng.
    Trả JSON {"answer":"tổng quan","items":[{"applicationId":1,"score":80,"summary":"lý do","matchedSkills":[],"missingSkills":[],"questions":[],"evidence":[]}]}.
@@ -96,7 +102,7 @@ public class AiService {
    """;
   return execute(user,"screening",instruction,Map.of("criteria",criteria,"resumes",cvContext(texts)),root->{
    var nodes=root.path("items");if(!nodes.isArray()||nodes.size()!=rows.size())throw invalid();var seen=new HashSet<Long>();var result=new ArrayList<Map<String,Object>>();
-   var skills=(List<String>)criteria.get("skills");var allowed=new HashSet<String>();skills.forEach(skill->allowed.add(skill.toLowerCase(Locale.ROOT)));
+   var allowed=new HashSet<String>();skills.forEach(skill->allowed.add(skill.toLowerCase(Locale.ROOT)));
    for(var node:nodes){long id=positive(node,"applicationId");if(!texts.containsKey(id)||!seen.add(id))throw invalid();var row=rows.stream().filter(r->((Number)r.get("id")).longValue()==id).findFirst().orElseThrow();var value=new LinkedHashMap<String,Object>();value.put("applicationId",id);value.put("fullName",row.get("fullName"));value.put("status",row.get("status"));value.put("score",score(node));value.put("summary",text(node,"summary",1500));value.put("source",texts.get(id).source());value.put("hasPdf",row.get("pdf_snapshot")!=null);
     var matched=strings(node,"matchedSkills",20,80);var missing=strings(node,"missingSkills",20,80);var listed=new HashSet<String>();for(String skill:java.util.stream.Stream.concat(matched.stream(),missing.stream()).toList())if(!allowed.contains(skill.toLowerCase(Locale.ROOT))||!listed.add(skill.toLowerCase(Locale.ROOT)))throw invalid();
     var evidence=strings(node,"evidence",5,180);if(evidence.isEmpty())throw invalid();for(String quote:evidence)if(!texts.get(id).text().replaceAll("\\s+"," ").contains(quote.replaceAll("\\s+"," ")))throw invalid();

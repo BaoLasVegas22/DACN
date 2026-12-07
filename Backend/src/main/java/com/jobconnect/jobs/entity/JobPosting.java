@@ -41,6 +41,23 @@ public class JobPosting {
     public String getWorkMode() { return workMode; }
     public boolean isCvRequired() { return cvRequired; }
     protected JobPosting() {}
+    public JobPosting(Company company, String title, String location, String employmentType, Long salaryMin,
+            Long salaryMax, int experienceYears, String description, String requirements, String benefits,
+            boolean published, Instant expiresAt, List<String> skills, Instant now) {
+        this.company = company; this.title = title; this.location = location; this.employmentType = employmentType;
+        this.salaryMin = salaryMin; this.salaryMax = salaryMax; this.experienceYears = experienceYears;
+        this.description = description; this.requirements = requirements; this.benefits = benefits;
+        this.published = published; this.featured = false; this.createdAt = now; this.expiresAt = expiresAt;
+        this.skills = skills;
+    }
+    public void update(String title, String location, String employmentType, Long salaryMin, Long salaryMax,
+            int experienceYears, String description, String requirements, String benefits, boolean published,
+            Instant expiresAt, List<String> skills) {
+        this.title = title; this.location = location; this.employmentType = employmentType;
+        this.salaryMin = salaryMin; this.salaryMax = salaryMax; this.experienceYears = experienceYears;
+        this.description = description; this.requirements = requirements; this.benefits = benefits;
+        this.published = published; this.expiresAt = expiresAt; this.skills = skills;
+    }
     public Long getId() { return id; }
     public Company getCompany() { return company; }
     public String getTitle() { return title; }
@@ -55,4 +72,6 @@ public class JobPosting {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public List<String> getSkills() { return skills; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean value) { published = value; }
 }
