@@ -28,19 +28,17 @@ public class JobCatalogService {
     private final SavedJobRepository saved;
     private final UserAccountRepository users;
     private final Clock clock;
+    private final com.jobconnect.recruitment.repository.RecruitmentRepository catalog;
 
     public JobCatalogService(JobPostingRepository jobs, CompanyRepository companies, SavedJobRepository saved,
-            UserAccountRepository users, Clock clock) {
-        this.jobs = jobs; this.companies = companies; this.saved = saved; this.users = users; this.clock = clock;
+            UserAccountRepository users, Clock clock, com.jobconnect.recruitment.repository.RecruitmentRepository catalog) {
+        this.jobs = jobs; this.companies = companies; this.saved = saved; this.users = users; this.clock = clock; this.catalog=catalog;
     }
 
     public HomeResponse home() {
         Instant now = clock.instant();
-        var categories = List.of(
-                category("Lập trình Java", "Java", "code", now),
-                category("Phát triển Frontend", "React", "grid", now),
-                category("DevOps & Hạ tầng", "DevOps", "sliders", now),
-                category("Phát triển Backend", "Spring Boot", "file", now));
+        var categories = catalog.list("SELECT c.code,c.name,COUNT(j.id) AS jobCount FROM job_categories c LEFT JOIN job_postings j ON j.category_code=c.code AND j.published=TRUE AND (j.expires_at IS NULL OR j.expires_at>?) GROUP BY c.code,c.name,c.active HAVING c.active=TRUE OR COUNT(j.id)>0 ORDER BY c.name", java.sql.Timestamp.from(now)).stream()
+                .map(row -> new HomeResponse.Category((String)row.get("name"), "", "file",((Number)row.get("jobCount")).longValue(), (String)row.get("code"))).toList();
         var featured = jobs.findAll(active(now), PageRequest.of(0, 6,
                 Sort.by(Sort.Order.desc("featured"), Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         return new HomeResponse(new HomeResponse.Stats(jobs.count(active(now)), jobs.countActiveCompanies(now)),
@@ -50,10 +48,15 @@ public class JobCatalogService {
 
     public JobFiltersResponse filters() {
         Instant now = clock.instant();
-        return new JobFiltersResponse(jobs.findActiveLocations(now), jobs.findPopularSkills(now, PageRequest.of(0, 6)));
+        var skills = java.util.stream.Stream.concat(jobs.findPopularSkills(now, PageRequest.of(0, 12)).stream(),
+                catalog.list("SELECT name FROM recruitment_skills WHERE active=TRUE ORDER BY name").stream().map(row -> (String)row.get("name"))).distinct().toList();
+        return new JobFiltersResponse(jobs.findActiveLocations(now), skills,
+                catalog.list("SELECT c.code,c.name,c.active FROM job_categories c WHERE c.active=TRUE OR EXISTS(SELECT 1 FROM job_postings j WHERE j.category_code=c.code AND j.published=TRUE AND (j.expires_at IS NULL OR j.expires_at>?)) ORDER BY c.name",java.sql.Timestamp.from(now)),
+                List.of("entry","staff","senior","manager","director"), List.of("onsite","hybrid","remote"),
+                List.of("Toàn thời gian","Bán thời gian","Thực tập","Thời vụ","Hợp đồng"));
     }
 
-    public JobResponse.Page search(String keyword, String location, Long companyId, int page, int size, String experience, String sort) {
+    public JobResponse.Page search(String keyword, String location, Long companyId, int page, int size, String experience, String sort, String category, String jobLevel, String workMode, String employmentType, Long salaryMin, Long salaryMax) {
         String query = clean(keyword, 200, "q");
         String city = clean(location, 100, "location");
         String level = clean(experience, 10, "experience");
@@ -61,17 +64,31 @@ public class JobCatalogService {
         if (page < 0 || page > 10000 || size < 1 || size > 20 || (companyId != null && companyId < 1)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETERS", "Tham số tìm kiếm không hợp lệ.");
         }
-        if (!List.of("", "junior", "mid", "senior").contains(level) || !List.of("newest", "salary").contains(order)) {
+        if (!List.of("", "none", "junior", "mid", "senior").contains(level) || !List.of("newest", "salary").contains(order)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETERS", "Kinh nghiệm hoặc cách sắp xếp không hợp lệ.");
         }
         Specification<JobPosting> filter = active(clock.instant()).and(matches(query));
         if (!city.isEmpty()) filter = filter.and((root, criteria, builder) -> builder.equal(root.get("location"), city));
         if (companyId != null) filter = filter.and((root, criteria, builder) -> builder.equal(root.get("company").get("id"), companyId));
         if (!level.isEmpty()) filter = filter.and((root, criteria, builder) -> switch (level) {
+            case "none" -> builder.equal(root.get("experienceYears"), 0);
             case "junior" -> builder.lessThan(root.get("experienceYears"), 2);
             case "mid" -> builder.between(root.get("experienceYears"), 2, 3);
             default -> builder.greaterThanOrEqualTo(root.get("experienceYears"), 4);
         });
+        String cat=clean(category,40,"category"), jl=clean(jobLevel,30,"level"), mode=clean(workMode,20,"workMode"), type=clean(employmentType,60,"employmentType");
+        if ((!cat.isEmpty() && catalog.find("SELECT code FROM job_categories WHERE code=?",cat).isEmpty()) ||
+            !List.of("","entry","staff","senior","manager","director").contains(jl) ||
+            !List.of("","onsite","hybrid","remote").contains(mode) ||
+            !List.of("","Toàn thời gian","Bán thời gian","Thực tập","Thời vụ","Hợp đồng").contains(type) ||
+            (salaryMin!=null && (salaryMin<0||salaryMin>10000000000L)) || (salaryMax!=null&&(salaryMax<0||salaryMax>10000000000L)) ||
+            (salaryMin!=null&&salaryMax!=null&&salaryMin>salaryMax)) throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_PARAMETERS","Bộ lọc ngành nghề hoặc mức lương không hợp lệ.");
+        if(!cat.isEmpty())filter=filter.and((root,q,b)->b.equal(root.get("category"),cat));
+        if(!jl.isEmpty())filter=filter.and((root,q,b)->b.equal(root.get("level"),jl));
+        if(!mode.isEmpty())filter=filter.and((root,q,b)->b.equal(root.get("workMode"),mode));
+        if(!type.isEmpty())filter=filter.and((root,q,b)->b.equal(root.get("employmentType"),type));
+        if(salaryMin!=null)filter=filter.and((root,q,b)->b.ge(b.coalesce(root.<Long>get("salaryMax"),root.<Long>get("salaryMin")),salaryMin));
+        if(salaryMax!=null)filter=filter.and((root,q,b)->b.le(b.coalesce(root.<Long>get("salaryMin"),root.<Long>get("salaryMax")),salaryMax));
         Sort ordering = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
         if (order.equals("salary")) ordering = Sort.by(Sort.Order.desc("salaryForSorting")).and(ordering);
         var result = jobs.findAll(filter, PageRequest.of(page, size, ordering));
@@ -83,6 +100,11 @@ public class JobCatalogService {
         return new JobResponse.Detail(summary(job), job.getDescription(), job.getRequirements(), job.getBenefits());
     }
 
+    public Map<String,Object> companyDetail(long id) {
+        var company=catalog.find("SELECT id,name,logo_text AS logoText,industry,size,address,website,COALESCE(introduction,'') AS introduction,verified FROM companies WHERE id=? AND (registration_number IS NULL OR verified=TRUE OR EXISTS(SELECT 1 FROM app_users u WHERE u.id=companies.owner_id AND u.email_verified_at IS NOT NULL))",id)
+                .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"COMPANY_NOT_FOUND","Không tìm thấy doanh nghiệp."));
+        return Map.of("company",company,"jobs",search("","",id,0,20,"","newest","","","","",null,null));
+    }
     public List<Long> savedIds(String email) { return saved.findJobIds(candidateId(email)); }
 
     @Transactional
@@ -110,11 +132,6 @@ public class JobCatalogService {
     private JobPosting requireActive(Long id) {
         return jobs.findOne(active(clock.instant()).and((root, query, builder) -> builder.equal(root.get("id"), id)))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Việc làm không còn được tuyển hoặc không tồn tại."));
-    }
-
-    private HomeResponse.Category category(String name, String keyword, String icon, Instant now) {
-        // These are the mockup's search shortcuts; counts use the same search predicate as the results.
-        return new HomeResponse.Category(name, keyword, icon, jobs.count(active(now).and(matches(keyword))));
     }
 
     private Specification<JobPosting> active(Instant now) {
@@ -150,6 +167,6 @@ public class JobCatalogService {
 
     private JobResponse summary(JobPosting job) {
         return new JobResponse(job.getId(), job.getTitle(), company(job.getCompany()), job.getLocation(), job.getEmploymentType(),
-                job.getSalaryMin(), job.getSalaryMax(), job.getExperienceYears(), List.copyOf(job.getSkills()), job.getCreatedAt(), job.getExpiresAt());
+                job.getSalaryMin(), job.getSalaryMax(), job.getExperienceYears(), List.copyOf(job.getSkills()), job.getCreatedAt(), job.getExpiresAt(),job.getCategory(),job.getLevel(),job.getWorkMode(),job.isCvRequired());
     }
 }

@@ -1,4 +1,8 @@
+import '../portal.css';
+import '../notifications.css';
+import '../ai.css';
 import Providers from './providers';
+import JobBot from '../components/JobBot';
 import '../styles.css';
 
 export const metadata = {
@@ -6,12 +10,12 @@ export const metadata = {
   description: 'Tạo tài khoản JobConnect để bắt đầu hành trình tìm việc và kết nối với những cơ hội nghề nghiệp phù hợp.',
 };
 
-export const viewport = { themeColor: '#17865c' };
+export const viewport = { themeColor: '#0c343a' };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="vi">
-      <body><Providers>{children}</Providers></body>
+      <body><Providers>{children}<JobBot /></Providers></body>
     </html>
   );
 }

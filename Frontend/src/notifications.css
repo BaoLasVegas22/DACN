@@ -1,0 +1,52 @@
+.notification-menu { position: relative; flex-shrink: 0; }
+.notification-trigger {
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid #dfe6e4; border-radius: 50%; color: #18363b; background: #fff;
+  cursor: pointer; list-style: none;
+}
+.notification-trigger::-webkit-details-marker { display: none; }
+.notification-trigger:hover, .notification-menu[open] .notification-trigger { background: #e8f5ed; color: #087a55; border-color: #087a55; }
+.notification-trigger:focus-visible { outline: 2px solid #087a55; outline-offset: 3px; }
+.notification-badge {
+  position: absolute; top: -4px; right: -5px; min-width: 20px; padding: 2px 4px;
+  border: 2px solid #fff; border-radius: 12px; background: #b72d42; color: #fff;
+  font-size: 10px; line-height: 14px; font-weight: 700; text-align: center;
+}
+.notification-panel {
+  position: absolute; z-index: 50; top: calc(100% + 12px); right: 0; width: 380px;
+  border: 1px solid #dfe6e4; border-radius: 12px; background: #fff; color: #18363b;
+  box-shadow: 0 12px 32px #18363b20; overflow: hidden; white-space: normal;
+}
+.notification-heading { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0; }
+.notification-heading h2 { margin: 0; font-size: 20px; }
+.notification-heading button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: inherit; background: transparent; cursor: pointer; }
+.notification-caption { margin: 0; padding: 0 18px 16px; color: #5c6c69; font-size: 13px; border-bottom: 1px solid #dfe6e4; }
+.notification-body { max-height: min(460px, calc(100dvh - 220px)); overflow-y: auto; overscroll-behavior: contain; }
+.notification-list { margin: 0; padding: 0; list-style: none; }
+.notification-list li { border-bottom: 1px solid #edf0ef; padding-bottom: 8px; }
+.notification-list li.is-unread { background: #eff8f3; }
+.notification-list a { display: block; padding: 16px 18px 6px; color: inherit; text-decoration: none; }
+.notification-list a:hover { text-decoration: underline; }
+.notification-message { display: block; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.is-unread .notification-message { font-weight: 650; }
+.notification-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #087a55; margin-right: 7px; }
+.notification-list time { display: block; color: #5c6c69; font-size: 12px; margin-top: 7px; }
+.notification-read, .notification-more, .notification-state button { color: #087a55; border: 0; background: transparent; font: inherit; font-size: 13px; min-height: 44px; cursor: pointer; text-decoration: underline; }
+.notification-read { padding: 8px 18px; }
+.notification-more { width: 100%; padding: 12px; font-weight: 650; }
+.notification-state { margin: 0; padding: 16px 18px; line-height: 1.6; }
+.notification-empty { text-align: center; padding: 32px 24px; }
+.notification-empty > .icon { color: #087a55; }
+.notification-empty h3 { font-size: 16px; margin: 12px 0 8px; }
+.notification-empty p { color: #5c6c69; font-size: 14px; line-height: 1.7; margin: 0; }
+@media (max-width: 700px) {
+  .home-account .account-menu summary > span:last-child { display: none; }
+  .home-header-inner { position: relative; }
+  .home-account .notification-menu { position: static; }
+  .home-account .notification-panel { top: 100%; right: 0; width: min(380px, calc(100vw - 28px)); }
+}
+
+.notification-tabs { display: flex; gap: 8px; padding: 8px 18px 0; border-bottom: 1px solid #dfe6e4; }
+.notification-tabs button { display: flex; justify-content: center; align-items: center; gap: 8px; flex: 1; min-height: 44px; padding: 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #5c6c69; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.notification-tabs button[aria-pressed="true"] { color: #087a55; border-bottom-color: #087a55; }
+.notification-tab-count { min-width: 24px; padding: 1px 6px; border-radius: 10px; background: #dcefe4; color: #086748; font-size: 12px; line-height: 1.6; }

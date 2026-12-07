@@ -1,7 +1,11 @@
 # DACN
 NGHIÊN CỨU VÀ PHÁT TRIỂN HỆ THỐNG TUYỂN DỤNG THÔNG MINH TÍCH HỢP AI HỖ TRỢ NGƯỜI DÙNG
 
-JobConnect gồm bộ mockups website tuyển dụng, ứng dụng frontend và backend đăng ký tài khoản có xác thực email.
+JobConnect gồm bộ mockups tham chiếu và ứng dụng tuyển dụng FE/BE với tài khoản, CV, ứng tuyển/phỏng vấn, nhà tuyển dụng, quản trị và tích hợp DeepSeek chờ cấu hình.
+
+Xem [các màn hình đã tích hợp, API và cấu hình DeepSeek](MOCKUPS_IMPLEMENTATION.md) cho trạng thái hiện tại; các bước cài đặt bên dưới vẫn áp dụng.
+
+Để cấp quyền cho tài khoản ứng viên hoặc nhà tuyển dụng, xem [hướng dẫn cấp và thu hồi quyền admin](QUYEN_ADMIN.md).
 
 ## 1. Cấu trúc dự án
 
@@ -10,7 +14,7 @@ DACN/
 ├── Mockups/        # Các trang HTML/CSS/JavaScript mô phỏng giao diện
 ├── Frontend/       # Next.js, React, JavaScript, TanStack Query, Zod
 ├── Backend/        # Java 21, Spring Boot 4, Spring Security, JPA, Flyway
-└── README.md       # Hướng dẫn chạy dự án trên máy cá nhân
+└── docs/           # Hướng dẫn chạy, đặc tả và đối chiếu triển khai
 ```
 
 Backend dùng MySQL 8.4 để lưu dữ liệu, Redis 7.4/Spring Session để quản lý phiên và Mailpit để kiểm tra email. RustFS tương thích S3 là dịch vụ tùy chọn, chưa được sử dụng trong luồng đăng ký.
@@ -157,7 +161,7 @@ Mailpit đã được cài và khởi động cùng backend bằng Docker Compos
 
 1. Mở [trang đăng ký frontend](http://127.0.0.1:3000/dang-ky), không dùng trang đăng ký trong `Mockups` cho bước này.
 2. Nhập họ tên, một email chưa được đăng ký, mật khẩu và mật khẩu xác nhận; chọn vai trò ứng viên hoặc nhà tuyển dụng.
-3. Gửi biểu mẫu. Khi thành công, tài khoản ở trạng thái chờ xác thực email.
+3. Với nhà tuyển dụng, điền thêm tên pháp lý, mã số doanh nghiệp hoặc mã số thuế và địa chỉ đăng ký. Gửi biểu mẫu và chờ admin [duyệt công ty](QUYEN_ADMIN.md). Với ứng viên, hệ thống gửi email ngay khi đăng ký thành công.
 4. Mở [Mailpit](http://127.0.0.1:8026), tìm thư **Xác thực email JobConnect** gửi đến email vừa nhập.
 5. Bấm liên kết trong thư để mở trang xác thực trên frontend.
 6. Bấm **Xác thực email**. Khi thành công, tài khoản chuyển sang trạng thái hoạt động.

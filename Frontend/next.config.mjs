@@ -6,6 +6,8 @@ const nextConfig = {
       { source: '/api/auth/:path*', destination: `${backendUrl}/api/auth/:path*` },
       { source: '/api/home', destination: `${backendUrl}/api/home` },
       { source: '/api/jobs/:path*', destination: `${backendUrl}/api/jobs/:path*` },
+      { source: '/api/companies/:path*', destination: `${backendUrl}/api/companies/:path*` },
+      { source: '/api/recruitment/:path*', destination: `${backendUrl}/api/recruitment/:path*` },
     ];
   },
   async redirects() {

@@ -19,9 +19,14 @@ public class JobCatalogController {
     public JobResponse.Page jobs(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String location,
             @RequestParam(required = false) Long company, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "6") int size, @RequestParam(defaultValue = "") String experience,
-            @RequestParam(defaultValue = "newest") String sort) {
-        return catalog.search(q, location, company, page, size, experience, sort);
+            @RequestParam(defaultValue = "newest") String sort,
+            @RequestParam(defaultValue="") String category, @RequestParam(defaultValue="") String level,
+            @RequestParam(defaultValue="") String workMode, @RequestParam(defaultValue="") String employmentType,
+            @RequestParam(required=false) Long salaryMin, @RequestParam(required=false) Long salaryMax) {
+        return catalog.search(q, location, company, page, size, experience, sort, category, level, workMode, employmentType, salaryMin, salaryMax);
     }
+
+    @GetMapping("/companies/{id}") public Object company(@PathVariable long id) { return catalog.companyDetail(id); }
 
     @GetMapping("/jobs/filters") public JobFiltersResponse filters() { return catalog.filters(); }
 

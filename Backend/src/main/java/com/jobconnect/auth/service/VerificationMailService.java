@@ -29,6 +29,7 @@ public class VerificationMailService {
         mail.setTo(user.getEmail());
         mail.setSubject("Xác thực email JobConnect");
         mail.setText("Xin chào " + user.getFullName() + ",\n\n"
+                + (user.getAccountType() == com.jobconnect.auth.entity.AccountType.EMPLOYER ? "Bạn có thể kích hoạt tài khoản nhà tuyển dụng.\n" : "")
                 + "Vui lòng mở liên kết sau và chọn Xác thực email để kích hoạt tài khoản:\n"
                 + url + "\n\nLiên kết có hiệu lực trong " + properties.verificationTtl().toHours()
                 + " giờ và chỉ sử dụng một lần.\nNếu bạn không đăng ký tài khoản, hãy bỏ qua email này.");
@@ -36,7 +37,7 @@ public class VerificationMailService {
             mailSender.send(mail);
         } catch (MailException exception) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "MAIL_UNAVAILABLE",
-                    "Chưa thể gửi email xác thực. Vui lòng thử đăng ký lại sau.");
+                    "Chưa thể gửi email xác thực. Vui lòng thử lại sau.");
         }
     }
 }

@@ -17,18 +17,21 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class LoginController {
     private final LoginService loginService;
+    private final com.jobconnect.auth.service.AuthRateLimiter limiter;
     private final SecurityContextRepository contexts;
     private final SessionAuthenticationStrategy sessions;
 
-    public LoginController(LoginService loginService, SecurityContextRepository contexts, SessionAuthenticationStrategy sessions) {
-        this.loginService = loginService;
+    public LoginController(LoginService loginService, com.jobconnect.auth.service.AuthRateLimiter limiter, SecurityContextRepository contexts, SessionAuthenticationStrategy sessions) {
+        this.loginService = loginService; this.limiter=limiter;
         this.contexts = contexts;
         this.sessions = sessions;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly=true)
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest credentials,
             HttpServletRequest request, HttpServletResponse response) {
+        limiter.limit("login:"+request.getRemoteAddr(),60,java.time.Duration.ofMinutes(1));
         var authentication = loginService.authenticate(credentials);
         var user = loginService.currentUser(authentication.getName());
         // Rotate the anonymous session ID and clear its CSRF token before persisting authentication in Redis.
@@ -36,6 +39,8 @@ public class LoginController {
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
+        request.getSession().setAttribute("credentialVersion", loginService.credentialVersion(credentials.email()));
+        request.getSession().setAttribute("accountId", user.id());
         contexts.saveContext(context, request, response);
         return new LoginResponse("Đăng nhập thành công.", user);
     }

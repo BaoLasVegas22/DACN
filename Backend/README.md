@@ -107,7 +107,7 @@ npm ci
 npm run dev
 ```
 
-Mở `http://127.0.0.1:3000/dang-ky`, nhập tên, email, mật khẩu và chọn vai trò. Sau khi đăng ký thành công:
+Mở `http://127.0.0.1:3000/dang-ky`, nhập tên, email, mật khẩu và chọn vai trò. Với nhà tuyển dụng, nhập thêm tên pháp lý, mã số doanh nghiệp hoặc mã số thuế và địa chỉ đăng ký. Quản trị viên đối chiếu hồ sơ trong **Kiểm duyệt → Doanh nghiệp chờ xác minh**. Sau khi admin duyệt (hoặc ngay sau khi đăng ký đối với ứng viên), kiểm tra email theo các bước sau.
 
 1. Mở Mailpit tại `http://127.0.0.1:8026`.
 2. Mở email “Xác thực email JobConnect” đúng địa chỉ vừa đăng ký.
@@ -143,6 +143,7 @@ Content-Type: `application/json`.
 - `email`: bắt buộc, đúng định dạng, tối đa 254 ký tự. Backend chuẩn hóa trim và lowercase trước khi kiểm tra trùng/lưu.
 - `password`: từ 6 đến 1024 ký tự, không chỉ gồm khoảng trắng; giữ nguyên mật khẩu khi băm. Giữ mức tối thiểu 6 ký tự từ giao diện hiện tại.
 - `accountType`: chỉ `candidate` hoặc `employer`; không cho tạo quản trị viên qua API công khai.
+- Nhà tuyển dụng phải gửi thêm `companyName` (150 ký tự), `registrationNumber` (40) và `companyAddress` (300). Tài khoản mới bắt đầu ở `PENDING_COMPANY_REVIEW`. Admin duyệt để chuyển sang `PENDING_VERIFICATION` và gửi email, hoặc từ chối để chuyển sang `COMPANY_REJECTED`.
 - Không nhận hoặc lưu `confirmPassword`; frontend dùng trường này để kiểm tra nhập lại.
 
 Thành công `201 Created`:
@@ -249,11 +250,11 @@ Frontend có kiểm thử service gọi API trong `Frontend/tests/auth-api.test.
 
 ## Phạm vi và giới hạn hiện tại
 
-- Đã có tạo tài khoản, xác thực email, đăng nhập, xem tài khoản hiện tại và đăng xuất. Google OAuth, đổi/quên mật khẩu và gửi lại liên kết xác thực chưa được triển khai. Không tự tạo phiên đăng nhập sau đăng ký hoặc xác thực.
+- Đã có tạo tài khoản, xác thực email, đăng nhập, xem tài khoản hiện tại và đăng xuất. Đã có đổi mật khẩu, khôi phục qua email và gửi lại xác thực; Google OAuth chưa được triển khai. Không tự tạo phiên đăng nhập sau đăng ký hoặc xác thực.
 - `UserDetailsService` đánh dấu tài khoản chờ xác thực là disabled; đăng nhập chỉ báo chưa xác thực sau khi mật khẩu đã được kiểm tra đúng.
 - Mailpit chỉ dùng kiểm tra email trên máy cá nhân, không chuyển thư ra Internet.
 - SMTP được gửi trong transaction để rollback khi gửi lỗi. Chưa có outbox/retry cho trường hợp SMTP nhận thư nhưng commit database thất bại; cần xử lý trước triển khai production.
-- Môi trường hiện tại dùng HTTP loopback. Khi triển khai thật phải cấu hình SMTP, HTTPS, `SESSION_COOKIE_SECURE=true`, miền frontend và giới hạn lạm dụng phù hợp. Chưa có rate limiting cho API công khai.
+- Môi trường hiện tại dùng HTTP loopback. Khi triển khai thật phải cấu hình SMTP, HTTPS, `SESSION_COOKIE_SECURE=true`, miền frontend và giới hạn lạm dụng phù hợp. Đăng ký/đăng nhập/khôi phục đã có rate limiting bằng Redis; cần điều chỉnh cách nhận diện IP proxy trước khi mở công khai.
 
 ## Tài liệu chính thức
 
@@ -262,3 +263,69 @@ Frontend có kiểm thử service gọi API trong `Frontend/tests/auth-api.test.
 - [Spring Security — Password Storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)
 - [Spring Security — Session Management](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
 - [Spring Security — Logout](https://docs.spring.io/spring-security/reference/servlet/authentication/logout.html)
+
+## Luồng tuyển dụng và khôi phục tài khoản
+
+Migration `V3__recruitment_workflows.sql` bổ sung 16 ngành nghề tham chiếu, quyền sở hữu công ty, phân loại tin, hồ sơ ứng viên, CV, đơn, phỏng vấn, thông báo, báo cáo và nhật ký. Trạng thái tài khoản thêm `SUSPENDED`, `credential_version` thu hồi phiên sau đổi mật khẩu. Không chèn tin, tài khoản, CV hoặc hồ sơ mẫu, không xóa dữ liệu cũ. Tin cũ giữ trạng thái xuất bản và mặc định ngành `other`; cần phân loại lại bằng nghiệp vụ khi có chủ sở hữu. Flyway tự chạy khi backend khởi động.
+
+Các API `/api/recruitment/*` dùng phiên Redis và CSRF hiện có. Mọi thao tác ghi kiểm tra vai trò và chủ sở hữu phía server.
+
+| API tương đối | Chức năng |
+| --- | --- |
+| `GET me`, `PUT profile` | Danh tính, thông tin hồ sơ, quyền tìm kiếm mặc định tắt, tiêu chí thông báo |
+| `GET/POST resumes`, `GET/PUT/DELETE resumes/{id}` | CV có cấu trúc, tối đa 50 CV/tài khoản, duy nhất một CV mặc định |
+| `POST resumes/upload`, `GET resumes/{id}/file` | PDF tối đa 2 MB; chỉ tải dưới dạng attachment, không có URL công khai |
+| `GET/PUT company` | Hồ sơ doanh nghiệp, sửa hồ sơ cần xác minh lại và tạm ẩn các tin đang tuyển |
+| `GET/POST jobs`, `PUT jobs/{id}`, `POST jobs/{id}/submit hoặc close` | Tin nháp, gửi duyệt sau xác minh công ty, đóng tin |
+| `GET/POST applications`, `PATCH applications/{id}` | Mỗi ứng viên một đơn/tin; rút đơn hoặc chuyển trạng thái theo luồng |
+| `GET applications/{id}/resume hoặc file` | Bản sao CV tại thời điểm gửi, không bị sửa/xóa theo CV gốc |
+| `POST applications/{id}/interviews`, `GET interviews`, `PATCH interviews/{id}` | Mời, chấp nhận, từ chối hoặc hủy phỏng vấn |
+| `GET notifications`, `PATCH notifications/{id}`, `GET notifications/unread-count` | Danh sách phân trang, đánh dấu đã đọc và tổng chưa đọc của chính tài khoản; tổng không giới hạn trong trang đầu |
+| `GET candidates?q=...`, `POST reports` | Tìm CV được cho phép bởi công ty đã xác minh; báo cáo tin |
+| `GET admin`, `POST admin/companies/{id} hoặc admin/jobs/{id}` | Hàng đợi và quyết định kiểm duyệt |
+| `POST admin/reports/{id}/resolve`, `PATCH admin/users/{id}` | Xử lý báo cáo, khóa/mở tài khoản đã xác thực |
+
+API notifications nhận thêm `read=false` cho chưa đọc hoặc `read=true` cho đã đọc; bộ lọc được áp dụng trước phân trang. Không truyền `read` sẽ lấy cả hai trạng thái như trước.
+
+Các GET danh sách jobs/applications/interviews/notifications/admin nhận `page` từ 0, 100 mục/trang; candidates 50 mục/trang. `GET /api/companies/{id}` công khai thông tin công ty và các tin đang tuyển. `GET /api/jobs` giữ hợp đồng cũ và thêm `category`, `level`, `workMode`, `employmentType`, `salaryMin`, `salaryMax`; lương đơn vị VND/tháng, lọc khoảng giao nhau, tin thỏa thuận không khớp bộ lọc lương.
+
+Backend đọc danh sách email quản trị từ `MODERATOR_EMAILS`. Xem [hướng dẫn cấp quyền, kiểm tra qua menu avatar và thu hồi quyền admin](../docs/QUYEN_ADMIN.md).
+
+`POST /api/auth/forgot-password` và `/resend-verification` nhận `{email}` và trả thông báo chung để không tiết lộ tài khoản tồn tại. Email trong Mailpit; khi triển khai phải cấu hình SMTP thật. `POST /api/auth/reset-password` nhận `{token,password}`; token lưu hash, hiệu lực 30 phút, một lần sử dụng. Đổi mật khẩu vô hiệu các phiên cũ. Redis giới hạn tần suất đăng ký, đăng nhập và email khôi phục.
+
+PDF khi tải lên được kiểm tra dung lượng và chữ ký đầu tệp, chưa quét mã độc. Khi người dùng đồng ý phân tích, PDFBox đọc văn bản cục bộ với giới hạn trang/ký tự trước khi DeepSeek nhận ngữ cảnh. Snapshot CV/PDF nằm trong MySQL và cần được tính vào dung lượng sao lưu. Backend có tích hợp DeepSeek, mặc định tắt; không có tự động loại ứng viên.
+
+## Ảnh đại diện ứng viên
+
+Migration V4 chỉ thêm `avatar` và `avatar_version` vào `candidate_profiles`, không thay dữ liệu hồ sơ cũ. `POST /api/recruitment/profile/avatar` nhận multipart `file`; `GET` đọc ảnh hiện tại, `DELETE` xóa ảnh của chính tài khoản. Các thao tác ghi dùng CSRF và chỉ ứng viên được thực hiện. API `/api/recruitment/me` trả `avatarUrl` rỗng khi chưa có ảnh hoặc đường dẫn cùng website kèm phiên bản khi có ảnh.
+
+Ảnh nhận JPG/PNG tối đa 2 MB và 4096 × 4096 điểm ảnh. Backend kiểm tra định dạng/nội dung, cắt giữa, thu nhỏ tối đa 512 × 512 và mã hóa lại JPEG để bỏ dữ liệu thừa/metadata. Ảnh lưu trong MySQL và chỉ truy cập trong phiên của chủ tài khoản, trả `private, no-store` và `nosniff`; không có URL ảnh công khai.
+
+
+## Hoàn thiện theo Mockups và DeepSeek
+
+Xem [bảng đối chiếu màn hình, dữ liệu và cách bật DeepSeek](../docs/MOCKUPS_IMPLEMENTATION.md). V5/V6 là migration bổ sung cho danh mục và consent/cấu hình/usage AI. Không sửa các migration đã chạy trước đó.
+
+Các API mới đều dưới `/api/recruitment` và kiểm tra tài khoản đang hoạt động:
+
+| API | Phạm vi |
+| --- | --- |
+| `GET dashboard` | Thống kê, xu hướng, hồ sơ và lịch của công ty đang đăng nhập |
+| `GET admin/users`, `PATCH admin/users/{id}/role` | Lọc/phân trang 20 tài khoản, đổi vai trò có kiểm tra dữ liệu đang sở hữu |
+| `GET admin/catalog`, `POST admin/catalog`, `PATCH admin/catalog/{type}/{code}` | Ngành nghề/kỹ năng: thêm, ẩn/khôi phục; không xóa dữ liệu tham chiếu |
+| `GET admin/statistics`, `GET admin/activity` | Thống kê tổng hợp và lịch sử có người thực hiện, tìm kiếm/phân trang |
+| `PATCH applications/{id}/ai-consent` | Chỉ ứng viên sở hữu đơn có quyền cấp/thu hồi consent |
+| `GET ai/status`, `GET ai/candidates?jobId=&page=` | Trạng thái AI; danh sách CV của vị trí thuộc công ty để chọn phân tích |
+| `POST ai/recommendations`, `POST ai/screening`, `POST ai/chat` | DeepSeek nhận ngữ cảnh đã giới hạn và đồng ý; kiểm tra schema/ID/nguồn kết quả |
+| `GET admin/ai`, `PUT admin/ai` | Tình trạng cấu hình, usage và tham số mặc định; không trả hoặc nhận khóa API |
+
+`POST /api/auth/change-password` nhận mật khẩu hiện tại và mật khẩu mới, dùng CSRF, kiểm tra PBKDF2, giới hạn thử sai và tăng credential version để kết thúc các phiên cũ. Giá trị credential không xuất hiện trong `toString` của DTO.
+
+Kiểm thử provider dùng HTTP server cục bộ, không gửi yêu cầu trả phí. Ngân sách tháng và lượt/ngày tính theo UTC, khóa giao dịch chống vượt hạn mức khi gọi đồng thời. Khi không biết usage do timeout/lỗi, khoản dự phòng được giữ lại. Giá ước tính cần được đối chiếu với bảng giá DeepSeek trước khi kích hoạt thực tế.
+
+
+### Xóa tài khoản ứng viên
+
+Trong **Tài khoản của tôi → Quyền riêng tư và bảo mật → Xóa tài khoản**, ứng viên nhập lại mật khẩu và chọn **Xóa vĩnh viễn**. API `DELETE /api/auth/candidate-account` nhận `{currentPassword}` qua phiên có CSRF và xác định chủ tài khoản từ phiên đăng nhập.
+
+Hệ thống xóa tài khoản, hồ sơ, ảnh đại diện, CV, việc đã lưu, thông báo riêng và các mã khôi phục/xác thực. Các đơn đang xét được rút, các lịch phỏng vấn sắp tới bị hủy. Lịch sử đơn được tách khỏi tài khoản, ẩn danh và gỡ CV đính kèm. Người dùng có thể đăng ký lại bằng email cũ để tạo một tài khoản mới.

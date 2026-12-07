@@ -45,7 +45,11 @@ test('trims identity fields and excludes password confirmation from the payload'
 });
 
 test('preserves the selected employer role in the integration payload', () => {
-  assert.equal(createRegistrationPayload(valid, 'employer').accountType, 'employer');
+  const company = {companyName:'Công ty thử nghiệm',registrationNumber:'0123456789',companyAddress:'12 Nguyễn Huệ'};
+  assert.deepEqual(Object.keys(validateRegistration({...valid,companyName:'',registrationNumber:'',companyAddress:''},'employer')),Object.keys(company));
+  assert.throws(()=>createRegistrationPayload(valid,'employer'));
+  assert.equal(createRegistrationPayload({...valid,...company},'employer').registrationNumber,company.registrationNumber);
+  assert.equal(createRegistrationPayload({...valid,...company},'candidate').companyName,undefined);
 });
 
 test('Zod rejects unexpected data types rather than coercing them', () => {

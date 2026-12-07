@@ -5,6 +5,7 @@ import com.jobconnect.auth.entity.AccountType;
 import com.jobconnect.auth.repository.UserAccountRepository;
 import com.jobconnect.auth.service.VerificationTokenService;
 import jakarta.servlet.http.Cookie;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.Pattern;
@@ -43,7 +44,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties="app.moderator-emails=reviewer@example.test")
 @AutoConfigureMockMvc
 @Testcontainers
 class RegistrationApiTest {
@@ -91,7 +92,9 @@ class RegistrationApiTest {
     private String email() { return "user-" + UUID.randomUUID() + "@example.com"; }
 
     private Map<String, String> payload(String email, String role) {
-        return Map.of("fullName", "Nguyễn Văn A", "email", email, "password", PASSWORD, "accountType", role);
+        var fields = new HashMap<>(Map.of("fullName", "Nguyễn Văn A", "email", email, "password", PASSWORD, "accountType", role));
+        if (role.equals("employer")) fields.putAll(Map.of("companyName","Công ty tuyển dụng","registrationNumber","0123456789","companyAddress","12 Nguyễn Huệ"));
+        return fields;
     }
 
     private MvcResult register(Map<String, String> body) throws Exception {
@@ -134,10 +137,57 @@ class RegistrationApiTest {
         assertThat(redisTemplate.keys("jobconnect:sessions:*")).isNotEmpty();
     }
 
-    @Test void supportsEmployerRegistration() throws Exception {
+    private long companyId(String email) {
+        return jdbc.queryForObject("SELECT c.id FROM companies c JOIN app_users u ON u.id=c.owner_id WHERE u.email=?",Long.class,email);
+    }
+
+    private MvcResult reviewCompany(long id, boolean approve) throws Exception {
+        String reviewer = "reviewer@example.test";
+        if (!users.existsByEmail(reviewer)) {
+            var admin = new com.jobconnect.auth.entity.UserAccount("Admin",reviewer,"unused",AccountType.CANDIDATE,java.time.Instant.now());
+            admin.verifyEmail(java.time.Instant.now());
+            users.saveAndFlush(admin);
+        }
+        return mvc.perform(post("/api/recruitment/admin/companies/"+id).with(user(reviewer))
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(Map.of("approved",approve,"note","Đã đối chiếu")))).andReturn();
+    }
+
+    @Test void employerNeedsCompanyApprovalBeforeReceivingAnyActivationEmail() throws Exception {
         String email = email();
-        assertThat(register(payload(email, "employer")).getResponse().getStatus()).isEqualTo(201);
-        assertThat(users.findByEmail(email).orElseThrow().getAccountType()).isEqualTo(AccountType.EMPLOYER);
+        var incomplete = payload(email,"employer"); incomplete.remove("registrationNumber");
+        assertThat(register(incomplete).getResponse().getStatus()).isEqualTo(400);
+        assertThat(users.existsByEmail(email)).isFalse();
+        assertThat(register(payload(email,"employer")).getResponse().getStatus()).isEqualTo(201);
+        var id = companyId(email);
+        assertThat(users.findByEmail(email).orElseThrow().getStatus()).isEqualTo(AccountStatus.PENDING_COMPANY_REVIEW);
+        assertThat(login(csrf(),email,PASSWORD,"employer").getResponse().getContentAsString()).contains("COMPANY_REVIEW_PENDING");
+        var session = csrf();
+        mvc.perform(post("/api/auth/resend-verification").cookie(session.cookie()).header(session.headerName(),session.token())
+                .contentType("application/json").content(mapper.writeValueAsString(Map.of("email",email)))).andExpect(status().is2xxSuccessful());
+        verify(mailSender,never()).send(any(SimpleMailMessage.class));
+        mvc.perform(get("/api/companies/"+id)).andExpect(status().isNotFound());
+
+        doThrow(new MailSendException("temporary failure")).doCallRealMethod().when(mailSender).send(any(SimpleMailMessage.class));
+        assertThat(reviewCompany(id,true).getResponse().getStatus()).isEqualTo(503);
+        assertThat(users.findByEmail(email).orElseThrow().getStatus()).isEqualTo(AccountStatus.PENDING_COMPANY_REVIEW);
+        assertThat(jdbc.queryForObject("SELECT verified FROM companies WHERE id=?",Boolean.class,id)).isFalse();
+        clearInvocations(mailSender);
+        assertThat(reviewCompany(id,true).getResponse().getStatus()).isEqualTo(200);
+        assertThat(reviewCompany(id,true).getResponse().getStatus()).isEqualTo(400);
+        verify(mailSender,times(1)).send(any(SimpleMailMessage.class));
+        assertThat(users.findByEmail(email).orElseThrow().getStatus()).isEqualTo(AccountStatus.PENDING_VERIFICATION);
+        assertThat(login(csrf(),email,PASSWORD,"employer").getResponse().getStatus()).isEqualTo(403);
+        assertThat(verifyToken(mailedToken(email)).getResponse().getStatus()).isEqualTo(200);
+        assertThat(login(csrf(),email,PASSWORD,"employer").getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test void rejectedEmployerReceivesNoActivationAndCannotSignIn() throws Exception {
+        String email=email();
+        assertThat(register(payload(email,"employer")).getResponse().getStatus()).isEqualTo(201);
+        assertThat(reviewCompany(companyId(email),false).getResponse().getStatus()).isEqualTo(200);
+        assertThat(login(csrf(),email,PASSWORD,"employer").getResponse().getContentAsString()).contains("COMPANY_REJECTED");
+        verify(mailSender,never()).send(any(SimpleMailMessage.class));
     }
 
     @Test void rejectsDuplicateEmailRegardlessOfCase() throws Exception {
@@ -255,6 +305,7 @@ class RegistrationApiTest {
     private String activeAccount(String role) throws Exception {
         String email = email();
         assertThat(register(payload(email, role)).getResponse().getStatus()).isEqualTo(201);
+        if (role.equals("employer")) assertThat(reviewCompany(companyId(email),true).getResponse().getStatus()).isEqualTo(200);
         assertThat(verifyToken(mailedToken(email)).getResponse().getStatus()).isEqualTo(200);
         return email;
     }
@@ -395,5 +446,51 @@ class RegistrationApiTest {
         assertThat(verifyToken(mailedToken(email)).getResponse().getStatus()).isEqualTo(200);
         assertThat(login(csrf(), email, PASSWORD, "candidate").getResponse().getStatus()).isEqualTo(401);
         assertThat(login(csrf(), email, password, "candidate").getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test void deletedCandidateSessionsCannotAccessANewAccountUsingTheSameEmail() throws Exception {
+        String email=email();
+        var first=new com.jobconnect.auth.entity.UserAccount("Ứng viên",email,passwordEncoder.encode(PASSWORD),AccountType.CANDIDATE,java.time.Instant.now());
+        first.verifyEmail(java.time.Instant.now());
+        users.saveAndFlush(first);
+        var current=sessionCookie(login(csrf(),email,PASSWORD,"candidate"));
+        var other=sessionCookie(login(csrf(),email,PASSWORD,"candidate"));
+        var csrfResponse=mvc.perform(get("/api/auth/csrf").cookie(current)).andReturn().getResponse();
+        var csrfToken=mapper.readTree(csrfResponse.getContentAsString());
+        mvc.perform(delete("/api/auth/candidate-account").cookie(current).header(csrfToken.get("headerName").asText(),csrfToken.get("token").asText())
+                .contentType("application/json").content(mapper.writeValueAsString(Map.of("currentPassword",PASSWORD)))).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").cookie(current)).andExpect(status().isUnauthorized());
+        var replacement=new com.jobconnect.auth.entity.UserAccount("Tài khoản mới",email,passwordEncoder.encode(PASSWORD),AccountType.CANDIDATE,java.time.Instant.now());
+        replacement.verifyEmail(java.time.Instant.now());
+        users.saveAndFlush(replacement);
+        mvc.perform(get("/api/auth/me").cookie(other)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").cookie(sessionCookie(login(csrf(),email,PASSWORD,"candidate"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(replacement.getId()));
+    }
+    @Test void passwordRecoveryUsesSingleUseTokensAndRevokesOldSessions() throws Exception {
+        String email=activeAccount("candidate");
+        var logged=login(csrf(),email,PASSWORD,"candidate");
+        assertThat(logged.getResponse().getStatus()).isEqualTo(200);
+        var cookie=sessionCookie(logged);var anonymous=csrf();
+        mvc.perform(post("/api/auth/forgot-password").cookie(anonymous.cookie()).header(anonymous.headerName(),anonymous.token()).contentType("application/json").content(mapper.writeValueAsString(Map.of("email",email)))).andExpect(status().isOk());
+        var captor=ArgumentCaptor.forClass(SimpleMailMessage.class);verify(mailSender,atLeastOnce()).send(captor.capture());
+        var mail=captor.getAllValues().stream().filter(m->m.getSubject().equals("Đặt lại mật khẩu JobConnect")).findFirst().orElseThrow();
+        var matcher=Pattern.compile("/dat-lai-mat-khau#token=([A-Za-z0-9_-]{43})").matcher(mail.getText());assertThat(matcher.find()).isTrue();String token=matcher.group(1);
+        var reset=csrf();var body=mapper.writeValueAsString(Map.of("token",token,"password","new-test-password"));
+        mvc.perform(post("/api/auth/reset-password").cookie(reset.cookie()).header(reset.headerName(),reset.token()).contentType("application/json").content(body)).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").cookie(cookie)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/reset-password").cookie(reset.cookie()).header(reset.headerName(),reset.token()).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        assertThat(login(csrf(),email,PASSWORD,"candidate").getResponse().getStatus()).isEqualTo(401);
+        assertThat(login(csrf(),email,"new-test-password","candidate").getResponse().getStatus()).isEqualTo(200);
+    }
+    @Test void unknownAndKnownRecoveryEmailsReturnSameMessageAndResendProducesUsableVerification() throws Exception {
+        String email=email();assertThat(register(payload(email,"candidate")).getResponse().getStatus()).isEqualTo(201);
+        var a=csrf();var known=mvc.perform(post("/api/auth/resend-verification").cookie(a.cookie()).header(a.headerName(),a.token()).contentType("application/json").content(mapper.writeValueAsString(Map.of("email",email)))).andExpect(status().isOk()).andReturn();
+        var b=csrf();var unknown=mvc.perform(post("/api/auth/resend-verification").cookie(b.cookie()).header(b.headerName(),b.token()).contentType("application/json").content(mapper.writeValueAsString(Map.of("email",email())))).andExpect(status().isOk()).andReturn();
+        assertThat(known.getResponse().getContentAsString()).isEqualTo(unknown.getResponse().getContentAsString());
+        var captor=ArgumentCaptor.forClass(SimpleMailMessage.class);verify(mailSender,atLeastOnce()).send(captor.capture());
+        var mail=captor.getAllValues().stream().filter(m->Arrays.asList(m.getTo()).contains(email)).reduce((x,y)->y).orElseThrow();
+        var token=Pattern.compile("/xac-thuc-email#token=([A-Za-z0-9_-]{43})").matcher(mail.getText());assertThat(token.find()).isTrue();
+        assertThat(verifyToken(token.group(1)).getResponse().getStatus()).isEqualTo(200);
     }
 }

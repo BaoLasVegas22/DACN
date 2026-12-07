@@ -1,26 +1,27 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { RegisterForm } from './components/RegisterForm';
 import { LoginSession } from './components/LoginSession';
 import { Icon } from './components/Icon';
 import { registerAccount } from './auth-api';
 import { Brand } from './components/Brand';
 import { CareerIllustration } from './components/CareerIllustration';
-export default function App({ mode = 'register' }) {
-    const isLogin = mode === 'login';
-    const formId = isLogin ? 'dang-nhap' : 'dang-ky';
+export default function App({ mode = 'register', children }) {
+    const isLogin = mode === 'login' || mode === 'recovery';
+    const formId = children ? 'khoi-phuc' : isLogin ? 'dang-nhap' : 'dang-ky';
     const [accountType, setAccountType] = useState('candidate');
     function chooseEmployer() {
         setAccountType('employer');
         document.getElementById(formId)?.scrollIntoView({ block: 'start' });
     }
     return (<>
-      <a className="skip-link" href={`#${formId}`}>Đến biểu mẫu {isLogin ? 'đăng nhập' : 'đăng ký'}</a>
+      <a className="skip-link" href={`#${formId}`}>Đến biểu mẫu {children ? 'khôi phục tài khoản' : isLogin ? 'đăng nhập' : 'đăng ký'}</a>
       <header className="site-header">
         <div className="container header-inner">
           <Brand />
-          <button className="employer-link" type="button" onClick={chooseEmployer}><span>Bạn đang tìm nhân tài?</span>Nhà tuyển dụng</button>
+          {children ? <Link className="employer-link" href="/dang-nhap">Quay lại đăng nhập</Link> : <button className="employer-link" type="button" onClick={chooseEmployer}><span>Bạn đang tìm nhân tài?</span>Nhà tuyển dụng</button>}
         </div>
       </header>
 
@@ -33,9 +34,9 @@ export default function App({ mode = 'register' }) {
             <CareerIllustration />
             <div className="career-promise"><Icon name="shield" size={21}/><span>Hồ sơ của bạn. Cơ hội của bạn.</span></div>
           </section>
-          {isLogin
+          {children || (isLogin
             ? <LoginSession accountType={accountType} onAccountTypeChange={setAccountType} />
-            : <RegisterForm accountType={accountType} onAccountTypeChange={setAccountType} onRegister={registerAccount} loginHref="/dang-nhap" />}
+            : <RegisterForm accountType={accountType} onAccountTypeChange={setAccountType} onRegister={registerAccount} loginHref="/dang-nhap" />)}
         </div>
         <p className="page-caption">Một tài khoản, nhiều cơ hội. Cùng JobConnect tìm bước tiến tiếp theo của bạn.</p>
       </main>

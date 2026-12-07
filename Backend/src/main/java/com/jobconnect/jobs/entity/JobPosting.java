@@ -32,6 +32,14 @@ public class JobPosting {
     @Column(name = "skill", nullable = false, length = 80)
     @BatchSize(size = 50) private List<String> skills;
 
+    @Column(name="category_code", nullable=false) private String category;
+    @Column(name="job_level", nullable=false) private String level;
+    @Column(name="work_mode", nullable=false) private String workMode;
+    @Column(name="cv_required", nullable=false) private boolean cvRequired;
+    public String getCategory() { return category; }
+    public String getLevel() { return level; }
+    public String getWorkMode() { return workMode; }
+    public boolean isCvRequired() { return cvRequired; }
     protected JobPosting() {}
     public Long getId() { return id; }
     public Company getCompany() { return company; }

@@ -4,11 +4,11 @@ export const MIN_PASSWORD_LENGTH = 6;
 
 const fullNameSchema = z.string().trim().min(1, 'Vui lòng nhập họ và tên của bạn.')
   .max(150, 'Họ và tên không được vượt quá 150 ký tự.');
-const emailSchema = z.string().trim()
+export const emailSchema = z.string().trim()
   .min(1, 'Vui lòng nhập địa chỉ email.')
   .max(254, 'Email không được vượt quá 254 ký tự.')
   .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Địa chỉ email không đúng định dạng.');
-const passwordSchema = z.string()
+export const passwordSchema = z.string()
   .min(1, 'Vui lòng nhập mật khẩu.')
   .max(1024, 'Mật khẩu không được vượt quá 1024 ký tự.')
   .refine(value => value.trim().length > 0, 'Vui lòng nhập mật khẩu.')
@@ -26,15 +26,23 @@ export const registrationSchema = z.object({
   message: 'Mật khẩu xác nhận chưa trùng khớp.',
 });
 
-export const registrationPayloadSchema = z.object({
+const accountFields = {
   fullName: fullNameSchema,
   email: emailSchema,
   password: passwordSchema,
-  accountType: accountTypeSchema,
-});
+};
+export const registrationPayloadSchema = z.discriminatedUnion('accountType', [
+  z.object({...accountFields, accountType:z.literal('candidate')}),
+  z.object({...accountFields, accountType:z.literal('employer'),
+    companyName:z.string().trim().min(1,'Vui lòng nhập tên pháp lý của công ty.').max(150,'Tên công ty tối đa 150 ký tự.'),
+    registrationNumber:z.string().trim().min(1,'Vui lòng nhập mã số doanh nghiệp hoặc mã số thuế.').max(40,'Mã số tối đa 40 ký tự.'),
+    companyAddress:z.string().trim().min(1,'Vui lòng nhập địa chỉ đăng ký của công ty.').max(300,'Địa chỉ tối đa 300 ký tự.'),
+  }),
+]);
+const formSchema = registrationSchema.and(registrationPayloadSchema);
 
-export function validateRegistration(fields) {
-  const result = registrationSchema.safeParse(fields);
+export function validateRegistration(fields, accountType='candidate') {
+  const result = formSchema.safeParse({...fields, accountType});
   if (result.success) return {};
 
   const errors = {};
@@ -48,6 +56,6 @@ export function validateRegistration(fields) {
 }
 
 export function createRegistrationPayload(fields, accountType) {
-  const { fullName, email, password } = registrationSchema.parse(fields);
-  return registrationPayloadSchema.parse({ fullName, email, password, accountType });
+  registrationSchema.parse(fields);
+  return registrationPayloadSchema.parse({...fields, accountType});
 }

@@ -10,8 +10,8 @@ export function CareerIllustration({ home = false }) {
       <div className="portrait-caption"><span><Icon name="check" size={14} /></span>Tự tin với bước tiến mới</div>
     </div>
     <div className="match-card"><span className="match-icon"><Icon name="sparkle" size={24} /></span>
-      <div><span>Công việc dành cho bạn</span><b>{home ? 'Khám phá cơ hội phù hợp' : '98% phù hợp hồ sơ'}</b></div>
-      {!home && <span className="match-score">98<small>%</small></span>}
+      <div><span>Công việc dành cho bạn</span><b>{home ? 'Khám phá cơ hội phù hợp' : 'Khám phá cơ hội mới'}</b></div>
+      {!home && <span className="match-score"><Icon name="check" size={20}/></span>}
     </div>
     <div className="opportunity-card"><span className="opportunity-check"><Icon name="check" size={20} /></span>
       <div><b>Một khởi đầu mới!</b><span>Sẵn sàng cho cơ hội tiếp theo</span></div>

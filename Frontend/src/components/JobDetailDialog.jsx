@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatSalary, getJob } from '../jobs-api';
@@ -23,7 +24,8 @@ export function JobDetailDialog({ id, onClose, onSave, saved, saving }) {
     {detail.isPending && <p role="status">Đang tải chi tiết việc làm…</p>}
     {detail.isError && <div role="alert"><p>{detail.error.message}</p><button className="button demo-button" onClick={() => detail.refetch()}>Thử lại</button></div>}
     {data && <>
-      <p className="home-detail-company">{data.job.company.name}</p>
+      <p className="home-detail-company"><Link href={`/doanh-nghiep/${data.job.company.id}`}>{data.job.company.name}</Link></p>
+      <p><Link className="button primary" href={`/viec-lam/${data.job.id}`}>Xem tin và ứng tuyển</Link></p>
       <div className="home-detail-facts">
         <div><small>Mức lương / tháng</small><strong>{formatSalary(data.job.salaryMin, data.job.salaryMax)}</strong></div>
         <div><small>Địa điểm</small><strong>{data.job.location}</strong></div>

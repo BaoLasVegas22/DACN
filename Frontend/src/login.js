@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { registrationPayloadSchema } from './registration.js';
+import { emailSchema, passwordSchema } from './registration.js';
 
 export const loginAccountTypeSchema = z.enum(['candidate', 'employer']);
 
 // Match the mockup's credential rules and keep them consistent with registration.
-export const loginSchema = registrationPayloadSchema.pick({ email: true, password: true }).extend({
+export const loginSchema = z.object({
+  email: emailSchema, password: passwordSchema,
   accountType: loginAccountTypeSchema,
 });
 

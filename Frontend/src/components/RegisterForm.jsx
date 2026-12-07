@@ -8,9 +8,9 @@ import { createRegistrationPayload, MIN_PASSWORD_LENGTH, validateRegistration } 
 import { Icon } from './Icon';
 import { AuthApiError } from '../auth-api';
 const initialFields = {
-    fullName: '', email: '', password: '', confirmPassword: '',
+    fullName: '', email: '', password: '', confirmPassword: '', companyName:'', registrationNumber:'', companyAddress:'',
 };
-const fieldOrder = ['fullName', 'email', 'password', 'confirmPassword'];
+const fieldOrder = ['fullName', 'email', 'companyName', 'registrationNumber', 'companyAddress', 'password', 'confirmPassword'];
 export function RegisterForm({ accountType, onAccountTypeChange, onRegister, loginHref }) {
     const [fields, setFields] = useState(initialFields);
     const [touched, setTouched] = useState({});
@@ -20,11 +20,10 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
     const pending = registrationMutation.isPending;
     const [feedback, setFeedback] = useState(null);
     const [serverErrors, setServerErrors] = useState({});
-    const [googleNoticeVisible, setGoogleNoticeVisible] = useState(false);
     const inputs = useRef({});
     const serverErrorFocus = useRef(null);
     const submitting = useRef(false);
-    const clientErrors = validateRegistration(fields);
+    const clientErrors = validateRegistration(fields, accountType);
     const errors = { ...serverErrors, ...clientErrors };
     useEffect(() => {
         if (!pending && serverErrorFocus.current) {
@@ -35,7 +34,6 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
     function updateField(name, value) {
         setFields(current => ({ ...current, [name]: value }));
         setFeedback(null);
-        setGoogleNoticeVisible(false);
         setServerErrors(current => {
             const next = { ...current };
             delete next[name];
@@ -48,7 +46,6 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
             return;
         setSubmitted(true);
         setFeedback(null);
-        setGoogleNoticeVisible(false);
         setServerErrors({});
         const firstInvalid = fieldOrder.find(name => clientErrors[name]);
         if (firstInvalid) {
@@ -66,7 +63,7 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
             setTouched({});
             setSubmitted(false);
             setVisiblePasswords({ password: false, confirmPassword: false });
-            setFeedback({ type: 'success', message: 'Đăng ký thành công. Vui lòng kiểm tra email và xác thực tài khoản trước khi đăng nhập.' });
+            setFeedback({ type: 'success', message: accountType === 'employer' ? 'Đã gửi hồ sơ công ty. Bạn sẽ nhận email kích hoạt khi quản trị viên duyệt đăng ký.' : 'Đăng ký thành công. Vui lòng kiểm tra email và xác thực tài khoản trước khi đăng nhập.' });
         }
         catch (error) {
             if (error instanceof AuthApiError) {
@@ -105,30 +102,24 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
       <div className="form-heading">
         <span className="eyebrow">CHÀO MỪNG ĐẾN JOBCONNECT</span>
         <h1>Tạo tài khoản mới</h1>
-        <p>Bắt đầu tìm kiếm cơ hội dành riêng cho bạn.</p>
+        <p>{accountType === 'employer' ? 'Quản trị viên sẽ đối chiếu thông tin công ty trước khi gửi email kích hoạt tài khoản nhà tuyển dụng.' : 'Bắt đầu tìm kiếm cơ hội dành riêng cho bạn.'}</p>
       </div>
       <form noValidate onSubmit={handleSubmit} aria-busy={pending}>
         <fieldset className="account-picker" disabled={pending}>
           <legend className="sr-only">Bạn muốn đăng ký với vai trò nào?</legend>
           {['candidate', 'employer'].map(type => (<label key={type} className={`account-option${accountType === type ? ' selected' : ''}`}>
-              <input type="radio" name="accountType" value={type} checked={accountType === type} onChange={() => { onAccountTypeChange(type); setFeedback(null); }}/>
+              <input type="radio" name="accountType" value={type} checked={accountType === type} onChange={() => { onAccountTypeChange(type); setFeedback(null); setServerErrors({}); }}/>
               <Icon name={type === 'candidate' ? 'user' : 'building'} size={19}/>
               <span>{type === 'candidate' ? 'Ứng viên' : 'Nhà tuyển dụng'}</span>
             </label>))}
         </fieldset>
-        <div className="google-sign-in">
-          <button className="button google-button" type="button" disabled={pending}
-            onClick={() => setGoogleNoticeVisible(true)}>
-            <img src="/images/google-g.svg" alt="" width="20" height="20" aria-hidden="true" />
-            <span>Tiếp tục với Google</span>
-          </button>
-          <div className="google-notice" aria-live="polite" aria-atomic="true">
-            {googleNoticeVisible && <p className="feedback feedback-info"><Icon name="info" size={19} />Đăng nhập bằng Google sẽ sớm được hỗ trợ. Bạn có thể đăng ký bằng email bên dưới.</p>}
-          </div>
-          <div className="auth-divider"><span>hoặc đăng ký bằng email</span></div>
-        </div>
         {renderField('fullName', 'Họ và tên', 'Nhập họ và tên của bạn', 'name')}
         {renderField('email', 'Địa chỉ email', 'ban@example.com', 'email')}
+        {accountType === 'employer' && <>
+          {renderField('companyName', 'Tên pháp lý của công ty', 'Tên trên giấy đăng ký doanh nghiệp', 'organization')}
+          {renderField('registrationNumber', 'Mã số doanh nghiệp hoặc mã số thuế', 'Nhập mã số đăng ký của công ty', 'off')}
+          {renderField('companyAddress', 'Địa chỉ đăng ký của công ty', 'Số nhà, đường, tỉnh hoặc thành phố', 'street-address')}
+        </>}
         {renderField('password', 'Mật khẩu', 'Nhập mật khẩu của bạn', 'new-password')}
         {renderField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', 'new-password')}
         <div className="form-feedback" aria-live="polite" aria-atomic="true">
@@ -137,7 +128,7 @@ export function RegisterForm({ accountType, onAccountTypeChange, onRegister, log
         </div>
         <button className="button primary submit-button" type="submit" disabled={pending}>
           {pending && <span className="spinner" aria-hidden="true"/>}
-          {pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
+          {pending ? 'Đang gửi…' : accountType === 'employer' ? 'Gửi đăng ký xét duyệt' : 'Tạo tài khoản'}
         </button>
       </form>
       <p className="login-prompt">Bạn đã có tài khoản?{' '}

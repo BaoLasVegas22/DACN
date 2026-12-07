@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class RegistrationController {
     private final RegistrationService registrationService;
+    private final com.jobconnect.auth.service.AuthRateLimiter limiter;
 
-    public RegistrationController(RegistrationService registrationService) {
-        this.registrationService = registrationService;
+    public RegistrationController(RegistrationService registrationService, com.jobconnect.auth.service.AuthRateLimiter limiter) {
+        this.registrationService = registrationService;this.limiter=limiter;
     }
 
     @GetMapping("/csrf")
@@ -24,8 +25,11 @@ public class RegistrationController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public RegistrationResponse register(@Valid @RequestBody RegistrationRequest request) {
+    public RegistrationResponse register(@Valid @RequestBody RegistrationRequest request,jakarta.servlet.http.HttpServletRequest servlet) {
+        limiter.limit("register:"+servlet.getRemoteAddr(),30,java.time.Duration.ofMinutes(10));
         registrationService.register(request);
+        if ("employer".equals(request.accountType()))
+            return new RegistrationResponse("Đã gửi hồ sơ công ty. Bạn sẽ nhận email kích hoạt khi quản trị viên duyệt đăng ký.", true);
         return new RegistrationResponse("Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản.", true);
     }
 

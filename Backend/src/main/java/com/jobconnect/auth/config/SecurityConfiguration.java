@@ -94,8 +94,8 @@ public class SecurityConfiguration {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers("/api/jobs/saved", "/api/jobs/*/saved").hasRole("CANDIDATE")
-                .requestMatchers(HttpMethod.GET, "/api/home", "/api/jobs", "/api/jobs/*").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/verify-email", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/home", "/api/jobs", "/api/jobs/*", "/api/companies/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/verify-email", "/api/auth/login", "/api/auth/forgot-password", "/api/auth/resend-verification", "/api/auth/reset-password").permitAll()
                 // LogoutFilter handles POST before authorization; other methods must not log users out.
                 .requestMatchers("/api/auth/logout").denyAll()
                 .anyRequest().authenticated())

@@ -117,10 +117,10 @@ class HomeApiTest {
                 .andExpect(jsonPath("$.stats.jobCount").value(3)).andExpect(jsonPath("$.stats.companyCount").value(2))
                 .andExpect(jsonPath("$.companies.length()").value(2)).andExpect(jsonPath("$.featuredJobs[0].id").value(1))
                 .andExpect(jsonPath("$.featuredJobs.length()").value(3)).andExpect(jsonPath("$.locations.length()").value(2))
-                .andExpect(jsonPath("$.categories[0].jobCount").value(1))
-                .andExpect(jsonPath("$.categories[1].jobCount").value(1))
-                .andExpect(jsonPath("$.categories[2].jobCount").value(1))
-                .andExpect(jsonPath("$.categories[3].jobCount").value(1));
+                .andExpect(jsonPath("$.categories[?(@.code == 'other')].jobCount").value(org.hamcrest.Matchers.contains(3)))
+                .andExpect(jsonPath("$.categories.length()").value(16))
+                .andExpect(jsonPath("$.categories[?(@.code == 'marketing')].jobCount").value(org.hamcrest.Matchers.contains(0)))
+                .andExpect(jsonPath("$.categories[?(@.code == 'sales')].jobCount").value(org.hamcrest.Matchers.contains(0)));
     }
 
     @Test void searchMatchesTitleCompanyAndSkillsWithoutDuplicateJobs() throws Exception {

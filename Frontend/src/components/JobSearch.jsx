@@ -11,8 +11,9 @@ import { JobSearchForm } from './JobSearchForm';
 import { JobCard } from './JobCard';
 import { JobDetailDialog } from './JobDetailDialog';
 import { Icon } from './Icon';
+import {LEVELS,WORK_MODES} from '../recruitment-api';
 
-const experienceLabels = { junior: 'Dưới 2 năm', mid: 'Từ 2 đến 3 năm', senior: 'Từ 4 năm' };
+const experienceLabels = { none:'Không yêu cầu kinh nghiệm', junior: 'Dưới 2 năm', mid: 'Từ 2 đến 3 năm', senior: 'Từ 4 năm' };
 
 export function JobSearch({ search = {} }) {
   const router = useRouter();
@@ -22,7 +23,7 @@ export function JobSearch({ search = {} }) {
   const { session, bookmarks, notice, setNotice, toggleSaved, saving } = useJobBookmarks();
   const detailId = typeof search.job === 'string' ? Number(search.job) : 0;
   const locations = [...new Set([...(metadata.data?.locations || []), ...(filters.location ? [filters.location] : [])])];
-  const filtered = Boolean(filters.q || filters.location || filters.company || filters.experience);
+  const filtered = Boolean(filters.q || filters.location || filters.company || filters.experience || filters.category || filters.level || filters.workMode || filters.employmentType || filters.salaryMin!=null || filters.salaryMax!=null);
 
   function updateFilters(values, page = 0) {
     setNotice(null);
@@ -68,6 +69,13 @@ export function JobSearch({ search = {} }) {
               <summary><Icon name="sliders" size={20} /><span>Bộ lọc tìm kiếm</span></summary>
               <div className="jobs-filter-body">
                 <div className="jobs-reset"><button className="home-text-button" type="button" onClick={resetFilters}>Đặt lại</button></div>
+                {[
+                  ['category','Ngành nghề',(metadata.data?.categories||[]).map(c=>[c.code,c.name])],
+                  ['level','Cấp bậc',Object.entries(LEVELS)],
+                  ['workMode','Nơi làm việc',Object.entries(WORK_MODES)],
+                  ['employmentType','Loại công việc',['Toàn thời gian','Bán thời gian','Thực tập','Thời vụ','Hợp đồng'].map(v=>[v,v])]
+                ].map(([name,label,options])=><div className="jobs-filter-block" key={name}><label htmlFor={'filter-'+name}>{label}</label><select id={'filter-'+name} className="jobs-select" value={filters[name]||''} onChange={e=>updateFilters({[name]:e.target.value})}><option value="">Tất cả</option>{options.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></div>)}
+                <form className="jobs-filter-block" key={`${filters.salaryMin}-${filters.salaryMax}`} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);updateFilters({salaryMin:data.get('salaryMin')?Number(data.get('salaryMin')):undefined,salaryMax:data.get('salaryMax')?Number(data.get('salaryMax')):undefined});}}><h2>Mức lương (VND/tháng)</h2><label htmlFor="salary-min">Từ</label><input id="salary-min" name="salaryMin" className="jobs-select" type="number" min="0" max="10000000000" step="100000" defaultValue={filters.salaryMin??''}/><label htmlFor="salary-max">Đến</label><input id="salary-max" name="salaryMax" className="jobs-select" type="number" min="0" max="10000000000" step="100000" defaultValue={filters.salaryMax??''}/><button className="home-text-button" type="submit">Áp dụng mức lương</button></form>
                 <div className="jobs-filter-block">
                   <label htmlFor="filter-experience">Kinh nghiệm yêu cầu</label>
                   <select className="jobs-select" id="filter-experience" value={filters.experience} onChange={event => updateFilters({ experience: event.target.value })}>
@@ -108,6 +116,7 @@ export function JobSearch({ search = {} }) {
               </select></div>
             </div>
             {filtered && <div className="jobs-active-filters" aria-label="Bộ lọc đang áp dụng">
+              {['category','level','workMode','employmentType','salaryMin','salaryMax'].filter(key=>filters[key]!==undefined&&filters[key]!=='').map(key=><button type="button" key={key} onClick={()=>updateFilters({[key]:undefined})}>{key==='category'?(metadata.data?.categories?.find(c=>c.code===filters[key])?.name||filters[key]):key==='level'?LEVELS[filters[key]]:key==='workMode'?WORK_MODES[filters[key]]:key.startsWith('salary')?`${key==='salaryMin'?'Từ':'Đến'} ${Number(filters[key]).toLocaleString('vi-VN')}đ`:filters[key]}<Icon name="close" size={14}/></button>)}
               {filters.q && <button type="button" onClick={() => updateFilters({ q: '' })}>Từ khóa: {filters.q}<Icon name="close" size={14} /></button>}
               {filters.location && <button type="button" onClick={() => updateFilters({ location: '' })}>{filters.location}<Icon name="close" size={14} /></button>}
               {filters.experience && <button type="button" onClick={() => updateFilters({ experience: '' })}>{experienceLabels[filters.experience] || 'Kinh nghiệm đã chọn'}<Icon name="close" size={14} /></button>}

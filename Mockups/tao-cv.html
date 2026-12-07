@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="JobConnect — Tạo CV từ mẫu có sẵn. Nhập thông tin, xem trước và in hoặc lưu PDF.">
+  <title>JobConnect – Tạo CV</title>
+  <link rel="stylesheet" href="assets/mockups.css">
+  <link rel="stylesheet" href="assets/cv-builder.css">
+  <script src="assets/mockups.js" defer></script>
+  <script src="assets/mockups-pages.js" defer></script>
+</head>
+<body class="recruitment-site cv-page" data-page="cv" data-role="cand" data-auth="demo">
+  <a class="skip-link" href="#app">Bỏ qua đến nội dung</a>
+  <header class="site-header"><div class="w top"><a class="logo" href="trang-chu.html" aria-label="JobConnect — Trang chủ"><span class="brand-symbol"><svg class="icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg></span><span>Job<span class="brand-accent">Connect</span></span></a><nav id="nav" aria-label="Điều hướng chính"><a href="tim-viec-lam.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg><span>Việc làm</span></a><a href="tao-cv.html" class="on" aria-current="page"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h5"/></svg><span>Tạo CV</span></a><a href="goi-y-viec-lam.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 6.2L21 12l-6.2 2.8L12 21l-2.8-6.2L3 12l6.2-2.8ZM20 2v4M18 4h4"/></svg><span>Gợi ý việc làm</span></a></nav><div class="header-actions"><div id="au" class="row"><details class="candidate-settings"><summary aria-label="Cài đặt tài khoản của Nguyễn Văn A"><span class="av" style="background:#9b536c;width:32px;height:32px;font-size:12px;border-radius:50%">VA</span><span class="account-identity"><b>Nguyễn Văn A</b><span class="mu">Ứng viên</span></span><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></summary><div class="settings-links"><p>Cài đặt</p><a href="don-ung-tuyen.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h5"/></svg><span>Đơn & lịch PV</span></a><a href="ho-so-ung-vien.html" class="on" aria-current="page"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Hồ sơ</span></a></div></details><button class="btn o s" id="lo">Đăng xuất</button></div><a class="employer-entry" href="tong-quan-tuyen-dung.html"><small>Bạn đang tìm nhân tài?</small>Nhà tuyển dụng</a></div></div></header><main class="w public-main" id="app" tabindex="-1"><div class="page-heading"><div><span class="eyebrow">CÔNG CỤ TẠO CV</span><h1>Một chiếc CV. Nhiều cơ hội mới.</h1><p class="mu">Chọn mẫu bạn thích, kể câu chuyện của bạn và tạo CV sẵn sàng ứng tuyển.</p></div><a class="btn o" href="ho-so-ung-vien.html">Quay lại hồ sơ</a></div>
+ <form id="cv-builder" method="post">
+  <fieldset class="cv-template-picker"><legend><span class="cv-step">1</span> Chọn mẫu CV</legend>
+   <label class="cv-template-option"><span class="cv-mini modern" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-template-copy"><b>Hiện đại</b><small>Hai cột, điểm nhấn xanh</small></span><input type="radio" name="template" value="modern" checked></label><label class="cv-template-option"><span class="cv-mini professional" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-template-copy"><b>Chuyên nghiệp</b><small>Rõ ràng, chỉn chu</small></span><input type="radio" name="template" value="professional"></label><label class="cv-template-option"><span class="cv-mini minimal" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-template-copy"><b>Tối giản</b><small>Gọn gàng, dễ đọc</small></span><input type="radio" name="template" value="minimal"></label>
+  </fieldset>
+  <div class="cv-workspace">
+   <section class="card cv-editor" aria-labelledby="cv-editor-title">
+    <h2 id="cv-editor-title"><span class="cv-step">2</span> Thông tin của bạn</h2>
+    <p class="mu">Các mục có dấu <span class="required">*</span> là bắt buộc.</p>
+    <h3>Thông tin cá nhân</h3><div class="cv-fields"><div class="cv-field">
+  <label for="cv-name">Họ và tên <span class="required" aria-hidden="true">*</span></label>
+  <input id="cv-name" name="name" type="text" autocomplete="name" maxlength="100" placeholder="Nguyễn Minh Anh" value="" required>
+ </div><div class="cv-field">
+  <label for="cv-title">Vị trí ứng tuyển <span class="required" aria-hidden="true">*</span></label>
+  <input id="cv-title" name="title" type="text" autocomplete="organization-title" maxlength="120" placeholder="Chuyên viên Marketing" value="" required>
+ </div><div class="cv-field compact">
+  <label for="cv-email">Email <span class="required" aria-hidden="true">*</span></label>
+  <input id="cv-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="minhanh@email.com" value="" required>
+ </div><div class="cv-field compact">
+  <label for="cv-phone">Số điện thoại</label>
+  <input id="cv-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="0901 234 567" value="">
+ </div><div class="cv-field">
+  <label for="cv-location">Địa điểm</label>
+  <input id="cv-location" name="location" type="text" autocomplete="address-level2" maxlength="160" placeholder="TP. Hồ Chí Minh" value="">
+ </div></div>
+    <h3>Hành trình nghề nghiệp</h3><p class="field-note">Mỗi ý viết trên một dòng để CV dễ đọc hơn.</p><div class="cv-fields"><div class="cv-field">
+  <label for="cv-summary">Mục tiêu nghề nghiệp</label>
+  <textarea id="cv-summary" name="summary" rows="4" maxlength="2000" placeholder="Giới thiệu thế mạnh và định hướng công việc của bạn trong 2–3 câu."></textarea>
+ </div><div class="cv-field">
+  <label for="cv-experience">Kinh nghiệm làm việc</label>
+  <textarea id="cv-experience" name="experience" rows="4" maxlength="2000" placeholder="Vị trí · Công ty · Thời gian
+Mô tả công việc và thành tựu nổi bật. Mỗi kinh nghiệm viết thành một đoạn."></textarea>
+ </div><div class="cv-field">
+  <label for="cv-education">Học vấn</label>
+  <textarea id="cv-education" name="education" rows="4" maxlength="2000" placeholder="Trường · Chuyên ngành · Thời gian
+Bằng cấp hoặc thành tích nổi bật."></textarea>
+ </div><div class="cv-field">
+  <label for="cv-skills">Kỹ năng</label>
+  <textarea id="cv-skills" name="skills" rows="4" maxlength="2000" placeholder="Viết nội dung, phân tích dữ liệu, làm việc nhóm…"></textarea>
+ </div></div>
+    <button class="btn full-width" type="submit" disabled><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Tạo CV</button>
+    <p class="field-note cv-draft-note">Bản nháp được giữ trong phiên trình duyệt này.</p>
+   </section>
+   <section class="cv-preview-panel" aria-labelledby="cv-preview-title">
+    <div class="cv-preview-toolbar"><div><h2 id="cv-preview-title" tabindex="-1"><span class="cv-step">3</span> Xem trước CV</h2><p class="mu">Nội dung cập nhật ngay khi bạn nhập.</p></div><button class="btn o s" type="button" data-cv-print disabled>In / Lưu PDF</button></div>
+    <p id="cv-status" class="cv-status" role="status">Điền thông tin để thay nội dung gợi ý trong mẫu.</p>
+    <div id="cv-preview"><article class="cv-sheet modern" aria-label="Nội dung CV">
+  <header class="cv-sheet-header"><h2>HỌ VÀ TÊN CỦA BẠN</h2><p>Vị trí bạn muốn ứng tuyển</p></header>
+  <div class="cv-contact"><span class="cv-example">minhanh@email.com</span><span class="cv-example">0901 234 567</span><span class="cv-example">TP. Hồ Chí Minh</span></div>
+  <section class="cv-section cv-summary"><h3>Mục tiêu nghề nghiệp</h3><p class="cv-example">Giới thiệu thế mạnh và định hướng công việc của bạn trong 2–3 câu.</p></section><section class="cv-section cv-experience"><h3>Kinh nghiệm làm việc</h3><p class="cv-example">Vị trí · Công ty · Thời gian
+Mô tả công việc và thành tựu nổi bật. Mỗi kinh nghiệm viết thành một đoạn.</p></section><section class="cv-section cv-education"><h3>Học vấn</h3><p class="cv-example">Trường · Chuyên ngành · Thời gian
+Bằng cấp hoặc thành tích nổi bật.</p></section><section class="cv-section cv-skills"><h3>Kỹ năng</h3><p class="cv-example">Viết nội dung, phân tích dữ liệu, làm việc nhóm…</p></section>
+ </article></div>
+   </section>
+  </div>
+ </form></main><footer class="site-footer"><div class="w footer-grid"><div class="footer-brand"><a class="logo" href="trang-chu.html"><span class="brand-symbol"><svg class="icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg></span><span>Job<span class="brand-accent">Connect</span></span></a><p>Kết nối đúng công việc, mở lối tương lai.<br>Đồng hành cùng hành trình sự nghiệp của bạn.</p></div><div><h3>Dành cho ứng viên</h3><a href="tim-viec-lam.html">Tìm việc làm</a><a href="ho-so-ung-vien.html">Hồ sơ & CV</a><a href="goi-y-viec-lam.html">Gợi ý việc làm</a></div><div><h3>Nhà tuyển dụng</h3><a href="tong-quan-tuyen-dung.html">Không gian tuyển dụng</a><a href="dang-tin-tuyen-dung.html">Đăng tin tuyển dụng</a><a href="loc-cv-bang-ai.html">Trợ lý sàng lọc CV</a></div><div><h3>Khám phá JobConnect</h3><a href="dang-nhap.html">Đăng nhập</a><a href="dang-ky.html">Tạo tài khoản</a><a href="bo-giao-dien.html">Tất cả màn hình</a></div></div><div class="w footer-bottom"><span>© 2026 JobConnect. Kết nối cơ hội nghề nghiệp.</span><span>Bản demo giao diện · Dữ liệu mô phỏng</span></div></footer>
+  <noscript><p class="w">Bật JavaScript để trải nghiệm các thao tác demo. Các liên kết giữa màn hình vẫn sử dụng được.</p></noscript>
+</body></html>

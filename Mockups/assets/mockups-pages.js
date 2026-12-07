@@ -2,7 +2,7 @@
 const MOCKUP_FILES = {
   home: 'trang-chu.html', jobs: 'tim-viec-lam.html',
   login: 'dang-nhap.html', register: 'dang-ky.html',
-  apps: 'don-ung-tuyen.html', ai: 'goi-y-viec-lam.html',
+  apps: 'don-ung-tuyen.html', ai: 'goi-y-viec-lam.html', cv: 'tao-cv.html',
   dash: 'tong-quan-tuyen-dung.html', screen: 'loc-cv-bang-ai.html',
   interview: 'lich-phong-van.html', post: 'dang-tin-tuyen-dung.html',
   users: 'quan-ly-nguoi-dung.html', moderate: 'kiem-duyet.html',
@@ -13,7 +13,7 @@ const MOCKUP_STATE_KEY = 'jobconnect-mockups-v1';
 const MOCKUP_STATE_FIELDS = [
   'role', 'user', 'am', 'lr', 'q', 'loc', 'exp', 'sort', 'saved', 'applied', 'cr',
   'ran', 'open', 'st', 'chat', 'prof', 'cvs', 'iv', 'ch2', 'us',
-  'md', 'cat', 'lg', 'ai'
+  'md', 'cat', 'lg', 'ai', 'cv', 'notificationRead'
 ];
 
 function mockupFile(route, role = S.role) {
@@ -63,6 +63,7 @@ if (document.body.dataset.auth === 'demo') {
 if (mockupPage === 'login') {
   S.user = null;
   S.am = document.body.dataset.mode || 'login';
+  if (S.am === 'reg' && S.lr === 'adm') S.lr = 'cand';
 }
 if (mockupPage === 'screen') {
   S.ran = true;

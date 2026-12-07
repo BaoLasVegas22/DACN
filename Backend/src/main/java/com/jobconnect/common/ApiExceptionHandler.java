@@ -52,6 +52,11 @@ public class ApiExceptionHandler {
                 .body(new ApiError("METHOD_NOT_ALLOWED", "Phương thức yêu cầu không được hỗ trợ.", Map.of()));
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleLargeUpload() {
+        return ResponseEntity.badRequest().body(new ApiError("FILE_TOO_LARGE", "CV phải là PDF và không quá 2 MB.", Map.of()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> handleUnexpectedError(Exception error) {
         // Do not log request bodies, verification tokens or rejected passwords.

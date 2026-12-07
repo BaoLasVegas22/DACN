@@ -22,6 +22,10 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   flyway:
     enabled: true
     clean-disabled: true
@@ -46,6 +50,13 @@ spring:
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
 app:
+  ai:
+    enabled: ${AI_ENABLED:false}
+    api-key: ${DEEPSEEK_API_KEY:}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:0}
+    daily-requests-per-user: ${AI_DAILY_REQUESTS_PER_USER:10}
+  moderator-emails: ${MODERATOR_EMAILS:}
   frontend-url: ${FRONTEND_URL:http://127.0.0.1:3000}
   mail-from: ${MAIL_FROM:no-reply@jobconnect.local}
   verification-ttl: ${VERIFICATION_TTL:24h}

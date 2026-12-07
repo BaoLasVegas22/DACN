@@ -124,3 +124,14 @@ test('salary formatting supports negotiated salaries, zero, exact and open range
   assert.equal(formatSalary(15000000, null), 'Từ 15 triệu');
   assert.equal(formatSalary(null, 20000000), 'Đến 20 triệu');
 });
+
+
+test('multi-industry filters preserve URLs and reject reversed salary ranges',()=>{
+ const input={category:'marketing',level:'staff',workMode:'hybrid',employmentType:'Toàn thời gian',salaryMin:10000000,salaryMax:20000000};
+ const href=new URL(jobSearchHref(input),'http://localhost');
+ for(const [key,value] of Object.entries(input))assert.equal(href.searchParams.get(key),String(value));
+ const restored=readJobSearch(Object.fromEntries(href.searchParams));
+ for(const [key,value] of Object.entries(input))assert.equal(restored[key],value);
+ assert.throws(()=>jobSearchParams({...input,salaryMin:30000000}),error=>error.code==='INVALID_PARAMETERS');
+ assert.throws(()=>jobSearchParams({workMode:'invented'}),error=>error.code==='INVALID_PARAMETERS');
+});

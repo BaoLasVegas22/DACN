@@ -2,6 +2,8 @@
 
 Frontend dùng **Next.js App Router, React, JavaScript, TanStack Query và Zod**. Hai trang đăng ký và đăng nhập dựa trên `../Mockups/dang-ky.html` và `../Mockups/dang-nhap.html`; CSS và hình minh họa nằm độc lập trong ứng dụng.
 
+Giao diện tuyển dụng dùng tông xanh đậm–xanh ngọc thống nhất giữa trang chủ, tìm việc và xác thực. Trang chủ có thanh tìm kiếm theo từ khóa/địa điểm, hình CV minh họa, lối tắt khám phá, doanh nghiệp, việc làm và nhóm kỹ năng. CV trong phần đầu trang chỉ là hình trang trí, chưa có chức năng tạo hoặc quản lý CV. Danh sách và số liệu vẫn lấy từ API thật, có trạng thái trống/lỗi riêng; không thêm dữ liệu mẫu vào ứng dụng.
+
 ## Chạy cục bộ
 
 Yêu cầu Node.js từ 22.18 trở lên và npm.
@@ -56,7 +58,7 @@ npm start
 - `src/App.jsx`: bố cục dùng chung, liên kết qua lại giữa hai trang và vai trò đang chọn.
 - `src/components/RegisterForm.jsx`: biểu mẫu, thao tác mật khẩu và `useMutation`.
 - `src/components/LoginForm.jsx`: email, mật khẩu, vai trò và phản hồi đăng nhập.
-- `src/components/LoginSession.jsx`: kết nối đăng nhập, kiểm tra phiên khi mở trang và đăng xuất.
+- `src/components/LoginSession.jsx`: kết nối đăng nhập, kiểm tra phiên và chuyển người đã đăng nhập tới khu vực tài khoản theo vai trò; đăng xuất ở menu avatar.
 - `src/registration.js`: schema Zod, kiểm tra biểu mẫu và chuẩn hóa payload.
 - `src/registration-mutation.js`: tùy chọn mutation cho dịch vụ đăng ký.
 - `src/login.js`, `src/login-mutation.js`: schema và mutation cho đăng nhập.
@@ -75,10 +77,10 @@ Các file ứng dụng là JavaScript/JSX; không cần TypeScript hay Vite.
 - TanStack Query quản lý trạng thái gửi qua mutation. Không tự retry yêu cầu tạo tài khoản; nút gửi có khóa chống gửi trùng.
 - Mutation bỏ qua dữ liệu trả về của dịch vụ, được reset sau khi hoàn tất và có `gcTime: 0` để không giữ payload chứa mật khẩu sau khi xử lý. Không cấu hình lưu cache xuống bộ nhớ trình duyệt.
 - Đăng nhập và đăng ký chỉ có hai vai trò: ứng viên và nhà tuyển dụng. Frontend không hiển thị hoặc gửi vai trò quản trị viên. Chọn vai trò trên giao diện không cấp quyền truy cập hệ thống.
-- Trang đăng ký có nút “Tiếp tục với Google” và biểu tượng Google lưu cục bộ. Hiện chỉ triển khai giao diện: nút hiển thị thông báo tính năng sắp có, không kiểm tra các ô email/mật khẩu, không tải SDK Google và không gửi dữ liệu. Đăng nhập Google thực tế sẽ được tích hợp khi có cấu hình và dịch vụ xác thực.
+- Đăng ký bằng email. Đã bỏ nút Google khi chưa có OAuth thực tế để tránh thao tác không hoạt động.
 - Đăng ký đã kết nối Spring Boot qua proxy `/api/auth/*`: lấy CSRF trong phiên Redis, gửi dữ liệu và hiển thị lỗi theo trường. Sau thành công, cần mở email trong Mailpit và xác thực trước khi đăng nhập.
 - Đăng nhập đã kết nối API, chỉ chấp nhận tài khoản đã xác thực email và đúng vai trò. Sau thành công tự chuyển về trang chủ bằng `router.replace('/')`; đăng nhập thất bại giữ nguyên biểu mẫu và hiển thị lỗi. `GET /api/auth/me` khôi phục thông tin khi tải lại trang. Đăng xuất hủy phiên ở backend trước khi xóa thông tin hiển thị.
-- Giao diện đăng nhập không có tùy chọn dùng tài khoản demo hoặc quản trị viên. Google vẫn chỉ có giao diện như phạm vi đã chọn; database hiện chưa hỗ trợ tạo tài khoản admin.
+- Giao diện đăng nhập không có tùy chọn dùng tài khoản demo hoặc quản trị viên. Quyền kiểm duyệt được cấu hình riêng ở backend; không đăng ký qua giao diện công khai.
 
 ## Kết nối backend
 
@@ -96,10 +98,43 @@ Hợp đồng đăng ký đã được triển khai tại `POST /api/auth/regist
 
 `getCurrentAccount` gọi `GET /api/auth/me`; chưa có phiên/hết phiên trả `null`, lỗi dịch vụ vẫn được báo riêng. `logoutAccount` lấy CSRF mới rồi gọi `POST /api/auth/logout`. Cookie HttpOnly được trình duyệt giữ; không lưu mật khẩu, cookie phiên hoặc token trong localStorage/sessionStorage. Chỉ thông tin công khai được giữ trong query `['auth', 'me']`.
 
-Để thử: đăng ký → mở Mailpit xác thực → đăng nhập đúng vai trò → tự chuyển về trang chủ. Tải lại trang để kiểm tra phiên; bấm tên tài khoản trên header để về `/dang-nhap` và đăng xuất. Trang chủ đã kết nối API; các màn hình quản lý khác trong Mockups chưa được chuyển thành ứng dụng frontend.
+Để thử: đăng ký → mở Mailpit xác thực → đăng nhập đúng vai trò → tự chuyển về trang chủ. Tải lại trang để kiểm tra phiên; bấm tên tài khoản trên header để mở menu hồ sơ, đơn ứng tuyển, lịch phỏng vấn, cài đặt và đăng xuất.
 
 ## Tài liệu thư viện
 
 - [Next.js App Router](https://nextjs.org/docs/app/getting-started/installation)
 - [TanStack Query — Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations)
 - [Zod — Schema](https://zod.dev/api)
+
+## Các màn hình tuyển dụng đã kết nối
+
+| Đường dẫn | Chức năng |
+| --- | --- |
+| `/tim-viec-lam` | Ngành nghề, lương, kinh nghiệm, cấp bậc, loại công việc và nơi làm việc; bộ lọc giữ trong URL |
+| `/viec-lam/[id]` | Chi tiết, ứng tuyển, lưu việc và báo cáo tin; metadata/canonical/JobPosting |
+| `/doanh-nghiep/[id]` | Hồ sơ công ty và việc đang tuyển |
+| `/tao-cv` | Ba mẫu, bản xem trước, lưu/sửa CV trong tài khoản, in/lưu PDF bằng trình duyệt |
+| `/tai-khoan` | Hồ sơ, CV PDF, đơn ứng tuyển, lịch phỏng vấn, việc đã lưu, thông báo, quyền riêng tư |
+| `/nha-tuyen-dung` | Tổng quan số liệu thật; menu dọc cho công ty, tin, ứng tuyển, lịch hẹn, hồ sơ công khai và trợ lý DeepSeek |
+| `/quan-tri` | Các màn hình riêng: người dùng, kiểm duyệt, danh mục, thống kê/CSV, cấu hình AI và nhật ký; backend kiểm tra quyền |
+| `/goi-y-viec-lam` | Gợi ý công việc và trò chuyện DeepSeek từ hồ sơ/CV được chọn, cần đồng ý gửi dữ liệu |
+| `/quen-mat-khau`, `/dat-lai-mat-khau` | Email đặt lại mật khẩu thật; gửi lại xác thực qua `?mode=resend` |
+| `/huong-dan` | Tìm việc an toàn và cách chia sẻ hồ sơ |
+
+Các danh sách quản lý có nút Trước/Tiếp (100 mục/trang, tìm hồ sơ 50; người dùng/nhật ký/ứng viên so khớp 20). Tin công khai vẫn dùng phân trang của API tìm việc. Sơ đồ trang hiện liệt kê các trang công khai chính; tin chi tiết được tìm qua liên kết danh sách. Đặt `SITE_URL` thành tên miền thực trước khi phát hành để canonical, robots và sitemap đúng.
+
+Proxy trong `next.config.mjs` chuyển tiếp cả `/api/auth`, `/api/home`, `/api/jobs`, `/api/companies` và `/api/recruitment`; khởi động lại dev server hoặc build lại khi đổi `BACKEND_URL`.
+
+CV mặc định vẫn riêng tư cho đến khi ứng viên bật quyền tìm hồ sơ. Công ty chỉ xem bản CV của đơn gửi cho mình, hoặc CV mặc định được cho phép tìm kiếm khi công ty đã xác minh. Bản nháp chưa lưu ở sessionStorage tách theo tài khoản; đăng xuất xóa cache dữ liệu riêng. PDF đã tải lên giữ nguyên khi sửa các ô CV trên website.
+
+Đã tích hợp API DeepSeek phía backend cho gợi ý/so khớp/trò chuyện, mặc định tắt cho đến khi có khóa và ngân sách dương. Frontend không nhận khóa; không có phản hồi AI giả khi chưa cấu hình. Không có OAuth, thanh toán hoặc email nhắc lịch tự động. Thông báo thay đổi đơn/lịch gửi trong website; email dùng cho xác thực và khôi phục tài khoản. Mockups vẫn là demo tách biệt. Xem [đối chiếu mockups, quyền dữ liệu và cấu hình DeepSeek](../docs/MOCKUPS_IMPLEMENTATION.md).
+
+Thông báo của ứng viên nằm trong biểu tượng chuông cạnh avatar trên mọi trang dùng thanh điều hướng chung. Bảng mở ngay tại chỗ với hai mục Chưa đọc / Đã đọc; mục Chưa đọc hiển thị tổng số chưa đọc. Đánh dấu đã đọc chuyển thông báo sang mục Đã đọc và giảm tổng chưa đọc. Mỗi mục mở đơn/lịch liên quan và tải thêm thông báo cũ riêng. Chuông tự kiểm tra cập nhật mỗi 30 giây khi đang xem website và tải lại khi mở; không phải thông báo đẩy của hệ điều hành. Các liên kết cũ `/tai-khoan?tab=notifications` vẫn đọc được lịch sử.
+
+Các liên kết tài khoản trên trang chủ đưa ứng viên tới `/tai-khoan`, nhà tuyển dụng tới `/nha-tuyen-dung`. Người đã có phiên truy cập `/dang-nhap` được chuyển thẳng bằng `router.replace`, không có màn hình xác nhận đăng nhập trung gian. Lần đăng nhập thành công vẫn về trang chủ; đăng xuất dùng menu avatar.
+
+Trong Tài khoản của tôi, menu dọc nằm sát mép trái và ngay dưới thanh đầu trang; nội dung bên phải. Trên điện thoại, menu dọc ở đầu phần tài khoản. Thông tin cá nhân có chọn ảnh đại diện JPG/PNG, xem trước, lưu/đổi/xóa ảnh; ảnh lưu theo tài khoản và cập nhật ở avatar trên header. Việc đổi ảnh không làm mất các ô thông tin cá nhân đang sửa nhưng chưa lưu.
+
+## Tỷ lệ và bố cục giao diện
+
+Giao diện dùng cùng thang chữ cho tiêu đề trang, tiêu đề khối, thẻ thông tin, nhãn và nội dung phụ. Biểu mẫu tài khoản/doanh nghiệp chia hai cột khi đủ rộng, một cột trên điện thoại; phần nội dung dài giới hạn chiều rộng đọc. Menu tài khoản vẫn sát mép trái và dưới header. Trạng thái tải, lỗi và chưa có dữ liệu dùng chung thành phần; trang không tìm thấy nội dung có hướng dẫn bằng tiếng Việt. Ảnh đại diện dùng nút chọn ảnh rõ ràng, cùng thao tác lưu/đổi/xóa hiện có. CSS màn hình của trình tạo CV được tinh chỉnh riêng, bố cục tài liệu A4 và bản in giữ theo mẫu đã chọn.

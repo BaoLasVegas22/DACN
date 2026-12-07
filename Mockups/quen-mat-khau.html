@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="JobConnect — Đăng nhập. Khôi phục mật khẩu bằng email — bản mô phỏng.">
+  <title>JobConnect – Quên mật khẩu</title>
+  <link rel="stylesheet" href="assets/mockups.css">
+  <link rel="stylesheet" href="assets/auth.css">
+  <script src="assets/mockups.js" defer></script>
+  <script src="assets/mockups-pages.js" defer></script>
+</head>
+<body class="recruitment-site auth-page" data-page="login" data-role="cand" data-auth="public" data-mode="forgot">
+  <a class="skip-link" href="#app">Bỏ qua đến nội dung</a>
+  <header class="site-header"><div class="w top"><a class="logo" href="trang-chu.html" aria-label="JobConnect — Trang chủ"><span class="brand-symbol"><svg class="icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg></span><span>Job<span class="brand-accent">Connect</span></span></a><nav id="nav" aria-label="Điều hướng chính"><a href="tim-viec-lam.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg><span>Tìm việc làm</span></a><a href="tao-cv.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h5"/></svg><span>Tạo CV</span></a><a href="goi-y-viec-lam.html" class=""><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 6.2L21 12l-6.2 2.8L12 21l-2.8-6.2L3 12l6.2-2.8ZM20 2v4M18 4h4"/></svg><span>Gợi ý việc làm</span></a></nav><div class="header-actions"><div id="au" class="row"><a class="btn o s" href="dang-nhap.html" data-am="login">Đăng nhập</a><a class="btn s" href="dang-ky.html" data-am="reg">Đăng ký</a></div><a class="employer-entry" href="tong-quan-tuyen-dung.html"><small>Bạn đang tìm nhân tài?</small>Nhà tuyển dụng</a></div></div></header>
+  <main class="w public-main" id="app" tabindex="-1"><div class="auth-layout">
+    <section class="auth-content" aria-labelledby="auth-title">
+      <div class="auth-welcome">
+        <h1 id="auth-title">Quên mật khẩu</h1>
+        <p class="mu">Nhập email đã dùng để đăng ký tài khoản.</p>
+      </div>
+      <form class="recovery-form">
+        <label for="recovery-email">Email tài khoản</label>
+        <div class="auth-input"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="recovery-email" type="email" autocomplete="email" placeholder="ban@example.com" maxlength="254" required></div>
+        <button class="btn full-width" type="submit">Gửi yêu cầu khôi phục</button>
+        <p class="field-note">Đây là bản mô phỏng, không gửi email khôi phục thực tế.</p>
+      </form>
+      <div id="recovery-status" class="notice recovery-status" role="status" tabindex="-1" hidden>
+        <b>Đã tiếp nhận yêu cầu mô phỏng</b>
+        <p>Bạn đã hoàn tất bước yêu cầu khôi phục trong bản demo. Hệ thống không gửi email và không thay đổi mật khẩu của bạn.</p>
+      </div>
+
+      <p id="auth-switch" class="auth-switch">
+        <a href="dang-nhap.html">Quay lại đăng nhập</a>
+      </p>
+    </section>
+    <section class="auth-story auth-career" aria-labelledby="auth-story-title">
+      <div class="auth-story-copy">
+        <p class="auth-kicker">CƠ HỘI MỚI, PHIÊN BẢN MỚI</p>
+        <h2 id="auth-story-title">Hành trình tiếp theo<br> bắt đầu từ bạn.</h2>
+        <p>Kết nối với công việc phù hợp và xây dựng tương lai mà bạn mong muốn.</p>
+      </div>
+      <img class="auth-career-art" src="assets/minh-hoa-su-nghiep.svg" alt="" width="480" height="430">
+      <p class="auth-career-promise"><svg class="icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6ZM8 12l3 3 5-6"/></svg><span>Hồ sơ của bạn. Cơ hội của bạn.</span></p>
+    </section>
+  </div></main>
+  <footer class="auth-footer">
+    <div class="w auth-footer-inner">
+      <span>Chỉ dùng thông tin mẫu</span>
+      <details class="auth-footer-links">
+        <summary>Liên kết JobConnect</summary>
+        <div class="footer-grid"><div class="footer-brand"><a class="logo" href="trang-chu.html"><span class="brand-symbol"><svg class="icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a21 21 0 0 0 18 0M10 12h4"/></svg></span><span>Job<span class="brand-accent">Connect</span></span></a><p>Kết nối đúng công việc, mở lối tương lai.<br>Đồng hành cùng hành trình sự nghiệp của bạn.</p></div><div><h3>Dành cho ứng viên</h3><a href="tim-viec-lam.html">Tìm việc làm</a><a href="ho-so-ung-vien.html">Hồ sơ & CV</a><a href="goi-y-viec-lam.html">Gợi ý việc làm</a></div><div><h3>Nhà tuyển dụng</h3><a href="tong-quan-tuyen-dung.html">Không gian tuyển dụng</a><a href="dang-tin-tuyen-dung.html">Đăng tin tuyển dụng</a><a href="loc-cv-bang-ai.html">Trợ lý sàng lọc CV</a></div><div><h3>Khám phá JobConnect</h3><a href="dang-nhap.html">Đăng nhập</a><a href="dang-ky.html">Tạo tài khoản</a><a href="bo-giao-dien.html">Tất cả màn hình</a></div></div>
+      </details>
+    </div>
+  </footer>
+</body></html>

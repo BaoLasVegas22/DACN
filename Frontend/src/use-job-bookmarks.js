@@ -28,6 +28,7 @@ export function useJobBookmarks() {
     try {
       const response = await mutation.mutateAsync({ id, value });
       client.setQueryData(savedKey, current => value ? [...new Set([...(current || []), id])] : (current || []).filter(item => item !== id));
+      client.invalidateQueries({queryKey:['jobs','saved','details']});
       setNotice(response.message);
     } catch (error) {
       setNotice(error instanceof AuthApiError ? error.message : 'Chưa thể cập nhật việc làm đã lưu. Vui lòng thử lại.');

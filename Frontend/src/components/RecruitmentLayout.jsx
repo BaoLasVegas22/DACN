@@ -1,28 +1,18 @@
+'use client';
 import Link from 'next/link';
+import { useEffect,useRef,useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery,useQueryClient } from '@tanstack/react-query';
+import { getProfile } from '../recruitment-api';
+import { logoutAccount } from '../auth-api';
 import { Brand } from './Brand';
-import { Icon } from './Icon';
-
-export function RecruitmentHeader({ session, active = 'home' }) {
-  return <header className="home-header">
-    <div className="container home-header-inner">
-      <Brand />
-      <nav className="home-nav" aria-label="Điều hướng chính">
-        <Link href="/tim-viec-lam" aria-current={active === 'jobs' ? 'page' : undefined}>Tìm việc làm</Link>
-        <Link href="/#doanh-nghiep">Doanh nghiệp</Link>
-      </nav>
-      <div className="home-account" aria-live="polite">
-        {session.isPending ? <span>Đang kiểm tra phiên…</span> : session.data
-          ? <Link className="home-account-name" href="/dang-nhap" title={session.data.fullName}><Icon name="user" size={18} />{session.data.fullName}</Link>
-          : <><Link className="button home-outline" href="/dang-nhap">Đăng nhập</Link><Link className="button primary" href="/dang-ky">Đăng ký</Link></>}
-      </div>
-    </div>
-  </header>;
+import { NotificationBell } from './NotificationBell';
+export function RecruitmentHeader({session,active='home'}){
+ const ref=useRef(null);const router=useRouter();const client=useQueryClient();const [error,setError]=useState('');const [pending,setPending]=useState(false);
+ useEffect(()=>{function close(e){ref.current?.querySelectorAll('details[open]').forEach(menu=>{if(!menu.contains(e.target))menu.open=false;});}function escape(e){if(e.key==='Escape'){const menu=ref.current?.querySelector('details[open]');if(menu){menu.open=false;menu.querySelector('summary').focus();}}}document.addEventListener('click',close);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('click',close);document.removeEventListener('keydown',escape);};},[]);
+ async function logout(){setPending(true);setError('');try{await logoutAccount();await client.cancelQueries();client.clear();router.replace('/dang-nhap');router.refresh();}catch(e){setError(e.message);}finally{setPending(false);}}
+ const profile=useQuery({queryKey:['profile'],queryFn:getProfile,enabled:!!session.data,retry:false});
+ const candidate=session.data?.accountType==='candidate';
+ return <header className="home-header"><div className="container home-header-inner"><Brand/><nav className="home-nav" aria-label="Điều hướng chính"><Link href="/tim-viec-lam" aria-current={active==='jobs'?'page':undefined}>Tìm việc làm</Link><Link href="/tao-cv">Tạo CV</Link>{candidate&&<Link href="/goi-y-viec-lam"><span className="desktop-label">Gợi ý việc làm</span><span className="mobile-label">Gợi ý</span></Link>}<Link href="/#doanh-nghiep">Doanh nghiệp</Link>{!candidate&&<Link href="/nha-tuyen-dung"><span className="desktop-label">Nhà tuyển dụng</span><span className="mobile-label">Tuyển dụng</span></Link>}</nav><div className="home-account" ref={ref}>{session.isPending?<span>Đang kiểm tra phiên…</span>:session.data?<>{candidate&&<NotificationBell userId={session.data.id}/>}<details className="account-menu" name="header-account"><summary aria-label={`Tài khoản của ${session.data.fullName}`}><span className="account-avatar" aria-hidden="true">{profile.data?.avatarUrl?<img src={profile.data.avatarUrl} alt="" width="34" height="34"/>:session.data.fullName.split(' ').slice(-2).map(word=>word[0]).join('')}</span><span>{session.data.fullName}</span></summary><div className="account-menu-links">{(candidate?[['profile','Hồ sơ cá nhân'],['resumes','Hồ sơ & CV'],['applications','Đơn ứng tuyển'],['interviews','Lịch phỏng vấn'],['saved','Việc đã lưu'],['settings','Quyền riêng tư và bảo mật']]:[['notifications','Thông báo']]).map(([id,title])=><Link key={id} href={`/tai-khoan?tab=${id}`} onClick={event=>{event.currentTarget.closest('details').open=false;}}>{title}</Link>)}{!candidate&&<><Link href="/nha-tuyen-dung">Quản lý tuyển dụng</Link><Link href="/nha-tuyen-dung?tab=company">Hồ sơ công ty</Link><Link href="/nha-tuyen-dung?tab=security">Quyền riêng tư và bảo mật</Link></>}{profile.isSuccess&&profile.data?.id===session.data.id&&profile.data.moderator&&<Link href="/quan-tri">Trang quản trị</Link>}<button type="button" disabled={pending} onClick={logout}>{pending?'Đang đăng xuất…':'Đăng xuất'}</button>{error&&<p role="alert">{error}</p>}</div></details></>:<><Link className="button home-outline" href="/dang-nhap">Đăng nhập</Link><Link className="button primary" href="/dang-ky"><span className="desktop-label">Đăng ký miễn phí</span><span className="mobile-label">Đăng ký</span></Link></>}</div></div></header>;
 }
-
-export function RecruitmentFooter() {
-  return <footer className="home-footer"><div className="container home-footer-grid">
-    <div><Brand /><p>Kết nối đúng công việc, mở lối tương lai.<br />Đồng hành cùng hành trình sự nghiệp của bạn.</p></div>
-    <div><h2>Dành cho ứng viên</h2><Link href="/tim-viec-lam">Tìm việc làm</Link><Link href="/#ky-nang">Khám phá kỹ năng</Link><Link href="/dang-nhap">Tài khoản của tôi</Link></div>
-    <div><h2>Doanh nghiệp</h2><Link href="/#doanh-nghiep">Doanh nghiệp đang tuyển</Link><Link href="/dang-ky">Tạo tài khoản</Link><Link href="/dang-nhap">Đăng nhập</Link></div>
-  </div><div className="container home-footer-bottom">© {new Date().getFullYear()} JobConnect. Kết nối cơ hội nghề nghiệp.</div></footer>;
-}
+export function RecruitmentFooter(){return <footer className="home-footer"><div className="container home-footer-grid"><div><Brand/><p>Kết nối đúng công việc, mở lối tương lai.</p></div><div><h2>Dành cho ứng viên</h2><Link href="/tim-viec-lam">Tìm việc làm</Link><Link href="/tao-cv">Tạo CV</Link><Link href="/goi-y-viec-lam">Gợi ý việc làm</Link><Link href="/tai-khoan">Tài khoản của tôi</Link></div><div><h2>Doanh nghiệp</h2><Link href="/nha-tuyen-dung">Quản lý tuyển dụng</Link><Link href="/dang-ky">Tạo tài khoản</Link><Link href="/huong-dan">Tìm việc an toàn và quyền riêng tư</Link></div></div><div className="container home-footer-bottom">© {new Date().getFullYear()} JobConnect. Kết nối cơ hội nghề nghiệp.</div></footer>;}

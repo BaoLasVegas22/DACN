@@ -24,6 +24,9 @@ public class UserAccount {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Column(name="credential_version", nullable=false) private int credentialVersion;
+    public int getCredentialVersion() { return credentialVersion; }
+
     protected UserAccount() {}
 
     public UserAccount(String fullName, String email, String passwordHash, AccountType accountType, Instant now) {
@@ -32,8 +35,13 @@ public class UserAccount {
         this.email = email;
         this.passwordHash = passwordHash;
         this.accountType = accountType;
-        this.status = AccountStatus.PENDING_VERIFICATION;
+        this.status = accountType == AccountType.EMPLOYER ? AccountStatus.PENDING_COMPANY_REVIEW : AccountStatus.PENDING_VERIFICATION;
         this.createdAt = now;
+    }
+
+    public void reviewCompanyRegistration(boolean approved) {
+        if (status != AccountStatus.PENDING_COMPANY_REVIEW) throw new IllegalStateException("Registration already reviewed");
+        status = approved ? AccountStatus.PENDING_VERIFICATION : AccountStatus.COMPANY_REJECTED;
     }
 
     public void verifyEmail(Instant now) {
@@ -47,5 +55,6 @@ public class UserAccount {
     public String getPasswordHash() { return passwordHash; }
     public AccountType getAccountType() { return accountType; }
     public AccountStatus getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
 }
